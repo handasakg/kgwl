@@ -2993,7 +2993,19 @@ function doPost(e) {
         }
 
 
-        // ===== הערות + גורם מאשר לפני ייצוא PDF (חשבונות מאושרים / הזמנות מאושרות) =====
+        // ===== שורת חתימות בתחתית PDF: ימין – גורם בודק אגף חשבות, שמאל – מאשר חשבון התשלום (מרווח לחותמת) =====
+        function pdfSignHtml(name) {
+            const E = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+            const box = 'height:62px; box-sizing:border-box; border-bottom:1px solid #334155; margin-top:6px;';
+            const cap = t => `<div style="font-size:10px; color:#64748b; text-align:center; margin-top:3px;">${t}</div>`;
+            return `<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:40px; margin-top:30px; font-size:12px; direction:rtl; page-break-inside:avoid; break-inside:avoid;">
+                <div style="width:270px; text-align:right;"><b>גורם בודק אגף חשבות:</b><div style="${box} display:flex; align-items:flex-end; padding:0 4px 3px;">${E(name)}</div>${cap('שם וחתימה')}</div>
+                <div style="width:270px; text-align:right;"><b>מאשר חשבון התשלום:</b><div style="${box}"></div>${cap('חתימה וחותמת')}</div>
+            </div>`;
+        }
+        window.pdfSignHtml = pdfSignHtml;
+
+        // ===== הערות + גורם בודק לפני ייצוא PDF (חשבונות מאושרים / הזמנות מאושרות) =====
         function pdfNotesAsk(run) {
             const E = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             let lastH = ''; try { lastH = localStorage.getItem('pdfNotesHandler') || ''; } catch (e) {}
@@ -3004,8 +3016,8 @@ function doPost(e) {
                 <h3 style="font-size:17px;font-weight:800;margin:0 0 12px 0"><i class="fa-solid fa-file-pdf" style="color:#dc2626;margin-left:6px"></i>ייצוא PDF</h3>
                 <label style="display:block;font-size:13px;font-weight:700;margin-bottom:4px">הערות:</label>
                 <textarea id="pdfNotesTxt" rows="5" placeholder="מלל שיופיע מתחת לטבלה (אפשר להשאיר ריק)" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:13px;resize:vertical;background:#fff;color:#111827"></textarea>
-                <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">גורם מאשר אגף חשבות:</label>
-                <input id="pdfNotesHnd" type="text" value="${E(lastH)}" placeholder="שם הגורם המאשר (אפשר להשאיר ריק)" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:13px;background:#fff;color:#111827">
+                <label style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">גורם בודק אגף חשבות:</label>
+                <input id="pdfNotesHnd" type="text" value="${E(lastH)}" placeholder="שם הגורם הבודק (אפשר להשאיר ריק – יישאר קו לחתימה)" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:13px;background:#fff;color:#111827">
                 <div style="display:flex;gap:8px;margin-top:14px">
                     <button id="pdfNotesGo" style="flex:1;background:#dc2626;color:#fff;border:0;border-radius:8px;padding:9px;font-weight:700;cursor:pointer"><i class="fa-solid fa-file-pdf" style="margin-left:4px"></i> ייצוא</button>
                     <button id="pdfNotesNo" style="background:#e2e8f0;color:#334155;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer">ביטול</button>
@@ -3022,10 +3034,7 @@ function doPost(e) {
                     <div style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; min-height:70px; font-size:12px;">
                         <b>הערות:</b> ${notes ? E(notes).replace(/\n/g, '<br>') : ''}
                     </div>
-                    <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:30px; margin-top:28px; font-size:12px; direction:rtl;">
-        <div style="width:270px; text-align:right;"><b>גורם מאשר אגף חשבות:</b> <span style="display:inline-block; min-width:150px; border-bottom:1px solid #334155; padding:0 4px;">${E(hnd) || '&nbsp;'}</span></div>
-        <div style="width:270px; text-align:right;"><b>מאשר חשבון התשלום:</b><div style="height:62px; border-bottom:1px solid #334155; margin-top:6px;"></div><div style="font-size:10px; color:#64748b; text-align:center; margin-top:3px;">חתימה וחותמת</div></div>
-      </div>
+                    ${pdfSignHtml(hnd)}
                 </div>`;
                 window._pdfNotesReady = true;
                 try { run(); } finally { window._pdfNotesReady = false; window._pdfNotesHtml = ''; }
@@ -25273,7 +25282,7 @@ if (typeof _g === 'function') window.generatePDFReport = function (title, sub, h
   return _g.call(this, title, sub, headers, rows, land, extra);
 };
 /* Excel: העמודה יורדת והערות + גורם מאשר נוספים בתחתית כל גיליון */
-const noteRows = () => XN ? [[], ['הערות:', XN.notes || ''], [], ['גורם מאשר אגף חשבות:', XN.hnd || '', '', 'מאשר חשבון התשלום:', ''], ['', '', '', '', '(חתימה וחותמת) ____________________']] : [];
+const noteRows = () => XN ? [[], ['הערות:', XN.notes || ''], [], ['גורם בודק אגף חשבות:', XN.hnd || '', '', 'מאשר חשבון התשלום:', ''], ['', '', '', '', '(חתימה וחותמת) ____________________']] : [];
 function hookX() {
   if (!window.XLSX || !XLSX.utils || XLSX.utils.__nn) return;
   const U = XLSX.utils, _a = U.aoa_to_sheet, _j = U.json_to_sheet; U.__nn = true;
@@ -25306,8 +25315,8 @@ function ask(fmt, go) {
     <h3 style="font-size:17px;font-weight:800;margin:0 0 12px 0"><i class="fa-solid ${ic}" style="color:${col};margin-left:6px"></i>ייצוא ${nm}</h3>
     <label for="pdfNotesTxt" style="display:block;font-size:13px;font-weight:700;margin-bottom:4px">הערות:</label>
     <textarea id="pdfNotesTxt" rows="5" placeholder="מלל שיופיע בתחתית הקובץ (אפשר להשאיר ריק)" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:13px;resize:vertical;background:#fff;color:#111827"></textarea>
-    <label for="pdfNotesHnd" style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">גורם מאשר אגף חשבות:</label>
-    <input id="pdfNotesHnd" type="text" value="${E(lastH)}" placeholder="שם הגורם המאשר (אפשר להשאיר ריק)" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:13px;background:#fff;color:#111827">
+    <label for="pdfNotesHnd" style="display:block;font-size:13px;font-weight:700;margin:10px 0 4px">גורם בודק אגף חשבות:</label>
+    <input id="pdfNotesHnd" type="text" value="${E(lastH)}" placeholder="שם הגורם הבודק (אפשר להשאיר ריק – יישאר קו לחתימה)" style="width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:8px;font-size:13px;background:#fff;color:#111827">
     <div style="display:flex;gap:8px;margin-top:14px">
       <button type="button" id="pdfNotesGo" style="flex:1;background:${col};color:#fff;border:0;border-radius:8px;padding:9px;font-weight:700;cursor:pointer"><i class="fa-solid ${ic}" style="margin-left:4px"></i> ייצוא</button>
       <button type="button" id="pdfNotesNo" style="background:#e2e8f0;color:#334155;border:0;border-radius:8px;padding:9px 16px;font-weight:700;cursor:pointer">ביטול</button>
@@ -25326,10 +25335,7 @@ function ask(fmt, go) {
     if (pdf) {
       window._pdfNotesHtml = `<div style="margin-top:22px; page-break-inside:avoid; break-inside:avoid; direction:rtl;">
         <div style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; min-height:70px; font-size:12px;"><b>הערות:</b> ${notes ? E(notes).replace(/\n/g, '<br>') : ''}</div>
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:30px; margin-top:28px; font-size:12px; direction:rtl;">
-        <div style="width:270px; text-align:right;"><b>גורם מאשר אגף חשבות:</b> <span style="display:inline-block; min-width:150px; border-bottom:1px solid #334155; padding:0 4px;">${E(hnd) || '&nbsp;'}</span></div>
-        <div style="width:270px; text-align:right;"><b>מאשר חשבון התשלום:</b><div style="height:62px; border-bottom:1px solid #334155; margin-top:6px;"></div><div style="font-size:10px; color:#64748b; text-align:center; margin-top:3px;">חתימה וחותמת</div></div>
-      </div>
+        ${window.pdfSignHtml(hnd)}
       </div>`;
       window._pdfNotesReady = true;
     } else XN = { notes, hnd };
@@ -29490,7 +29496,7 @@ function draw(focus) {
       ${ed ? '<button type="button" class="yf-addr" data-yf="add"><i class="fa-solid fa-plus"></i> הוספת שורה</button>' : ''}
       <div class="yf-tip">סכום החשבון נרשם לפני מע"מ. בכל שורה מחושבים מע"מ, תקורה (האחוז שתזין × הסכום אחרי מע"מ) וסכום כולל מע"מ (כולל התקורה). אפשר לרשום תקורה ידנית (₪) בשורה מסוימת בעמודת התקורה – היא גוברת על החישוב האוטומטי; ריק = אוטומטי. אם אין תקורה – העמודה לא תופיע ב-PDF. Enter בשדה הסכום מוסיף שורה חדשה.</div>
       <div class="yf-nf"><div><label for="yfNotes">הערות (יופיעו מתחת לטבלה)</label><textarea id="yfNotes" data-yf="notes" ${ed ? '' : 'disabled'}>${E(s.notes || '')}</textarea></div>
-        <div><label for="yfAppr">גורם מאשר (בצד שמאל)</label><input id="yfAppr" data-yf="appr" value="${E(s.appr || '')}" placeholder="שם ותפקיד" ${ed ? '' : 'disabled'}></div></div>
+        <div><label for="yfAppr">גורם בודק אגף חשבות (בצד ימין)</label><input id="yfAppr" data-yf="appr" value="${E(s.appr || '')}" placeholder="שם (אפשר להשאיר ריק – יישאר קו לחתימה)" ${ed ? '' : 'disabled'}></div></div>
     </div>
     <div class="yf-f"><button type="button" class="yf-pdf" data-yf="pdf"><i class="fa-solid fa-file-pdf"></i> ייצוא ל-PDF (תצוגה מקדימה)</button><span class="sp"></span><button type="button" class="yf-cl" data-yf="x">סגור</button></div>`;
   if (focus) { const n = $('yfBox').querySelector(focus); if (n) { n.focus(); try { n.scrollIntoView({ block: 'nearest' }); } catch (e) { } } }
@@ -29564,10 +29570,8 @@ function exportPdf() {
     <table style="border-collapse:collapse;width:100%"><thead><tr>${['מספור', 'תאריך', 'חשבונית עסקה', 'תיאור', 'סכום חשבון', `מע"מ (${c.vp}%)`].concat(hasO ? [c.op != null ? `תקורה (${c.op}%)` : 'תקורה'] : []).concat(['סכום כולל מע"מ']).map(h => `<th style="${th}">${h}</th>`).join('')}</tr></thead><tbody>
     ${L.map((r, i) => `<tr${i % 2 ? ' style="background:#f1f5f9"' : ''}><td style="${td};text-align:center">${i + 1}</td><td style="${td};white-space:nowrap">${E(dFmt(r.date))}</td><td style="${td}">${E(r.inv || '')}</td><td style="${td}">${E(r.desc || '')}</td>${(() => { const x = rc(s, r); return mm(x.amt) + mm(x.vat) + (hasO ? (x.ovh == null ? `<td style="${td};text-align:center">—</td>` : mm(x.ovh)) : '') + mm(x.total); })()}</tr>`).join('')}
     </tbody></table>
-    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:30px;margin-top:22px">
-      <div style="flex:1"><div style="font-weight:700;margin-bottom:6px">הערות:</div>${(s.notes || '').trim() ? `<div style="white-space:pre-wrap;line-height:1.6">${E(s.notes.trim())}</div>` : '<div style="border-bottom:1px solid #94a3b8;height:22px"></div><div style="border-bottom:1px solid #94a3b8;height:22px"></div>'}</div>
-      <div style="width:240px;text-align:right"><div style="font-weight:700;margin-bottom:6px">גורם מאשר:</div><div style="min-height:20px">${E(s.appr || '')}</div><div style="margin-top:22px">חתימה: ____________________</div></div>
-    </div>`;
+    <div style="margin-top:22px"><div style="font-weight:700;margin-bottom:6px">הערות:</div>${(s.notes || '').trim() ? `<div style="white-space:pre-wrap;line-height:1.6">${E(s.notes.trim())}</div>` : '<div style="border-bottom:1px solid #94a3b8;height:22px"></div><div style="border-bottom:1px solid #94a3b8;height:22px"></div>'}</div>
+    ${typeof window.pdfSignHtml === 'function' ? window.pdfSignHtml(s.appr || '') : ''}`;
   const fn = (s.name || 'חשבונות_יפתח').replace(/[\\/:*?"<>|]+/g, '-').replace(/\s+/g, '_') + '.pdf';
   try { if (typeof pdfRender === 'function') pdfRender(el, { filename: fn, onePage: true }); else html2pdf().set({ margin: 10, filename: fn, html2canvas: { scale: 2 }, jsPDF: { unit: 'mm', format: 'a4' } }).from(el).save(); try { addLog('ייצוא PDF – ' + s.name); } catch (e) { } } catch (e) { note('⚠️ ייצוא PDF נכשל'); }
 }
