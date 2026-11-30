@@ -30513,6 +30513,13 @@ const lo = window.logout; if (typeof lo === 'function') window.logout = function
 </script>
 
 <!-- ========== מחשבון: חישוב תקורה + ברירת מחדל לאחוז התקורה ========== -->
+<style id="calcOvhOnlyCss">
+/* כפתור "תקורה בלבד" במחשבון – צבע לפי ערכת הנושא (accent) */
+#calcModal .calc-ovh-only{background:rgb(var(--ac-50));color:rgb(var(--ac-text));border-color:rgb(var(--ac-300) / .8)!important;transition:background-color .15s}
+#calcModal .calc-ovh-only:hover{background:rgb(var(--ac-100))}
+html[data-mode=dark] #calcModal .calc-ovh-only{background:rgb(var(--ac-500) / .16);border-color:rgb(var(--ac-400) / .45)!important}
+html[data-mode=dark] #calcModal .calc-ovh-only:hover{background:rgb(var(--ac-500) / .28)}
+</style>
 <script id="calcOvhJs">
 (function () {
 const $ = id => document.getElementById(id);
@@ -30537,7 +30544,7 @@ function inject() {
       <button type="button" id="calcOvhSave" class="px-2 py-1 border rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-semibold" title="שמירת האחוז כברירת מחדל לכל פתיחה של המחשבון"><i class="fa-solid fa-floppy-disk ml-1"></i>קבע כברירת מחדל</button>
       <span id="calcOvhDefTxt" class="text-[11px] text-gray-500"></span></div>
     <div class="grid grid-cols-3 gap-1.5 text-[11px]">
-      <button type="button" data-ovh="only" class="p-1.5 border rounded-lg bg-sky-50 hover:bg-sky-100 font-semibold" title="סכום × אחוז התקורה">תקורה בלבד</button>
+      <button type="button" data-ovh="only" class="calc-ovh-only p-1.5 border rounded-lg font-semibold" title="סכום × אחוז התקורה">תקורה בלבד</button>
       <button type="button" data-ovh="add" class="p-1.5 border rounded-lg bg-emerald-50 hover:bg-emerald-100 font-semibold" title="סכום + תקורה">+ תקורה</button>
       <button type="button" data-ovh="sub" class="p-1.5 border rounded-lg bg-amber-50 hover:bg-amber-100 font-semibold" title="הסכום לפני התקורה">הורד תקורה</button></div>
     <div id="calcOvhOut" class="text-xs text-gray-700 bg-gray-50 rounded-lg p-1.5"></div></div>`);
