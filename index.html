@@ -29804,8 +29804,8 @@ const save = () => { try { window.saveData(); } catch (e) { } try { if (window.s
 function LD() {
   if (!appData.loginDocs || typeof appData.loginDocs !== 'object') appData.loginDocs = {};
   const d = appData.loginDocs;
-  d.up = arr(d.up); d.rv = arr(d.rv); d.reqs = arr(d.reqs);
-  d.reqs.forEach(r => { r.files = arr(r.files); r.seenR = arr(r.seenR); });
+  d.up = arr(d.up); d.rv = arr(d.rv); d.reqs = arr(d.reqs); d.gone = arr(d.gone);
+  d.reqs.forEach(r => { r.files = arr(r.files); r.seenR = arr(r.seenR); r.hist = arr(r.hist); });
   return d;
 }
 const ME = () => { try { return me(); } catch (e) { return null; } };
@@ -29821,6 +29821,14 @@ const stTxt = f => f.st === 'ok' ? '<span class="lgd-st k"><i class="fa-solid fa
 const dFiles = d => !d || d.kind !== 'file' ? [] : (arr(d.files).length ? arr(d.files) : (d.fid ? [{ fid: d.fid, fname: d.fname, fsize: d.fsize }] : []));
 const fileOpen = fid => { try { (window.openFile || openFile)(fid); } catch (e) { alert('לא ניתן לפתוח את הקובץ'); } };
 const store = async f => { const sf = window.storeFile || (typeof storeFile === 'function' ? storeFile : null); return sf ? await sf(f) : null; };
+const rmFile = id => { try { if (id && window.removeFile) window.removeFile(id); else if (id) removeFile(id); } catch (e) { } };
+/* דחייה: 3 ימים לצרף קובץ מתוקן – אחרת הבקשה נמחקת ולא מטופלת */
+const FIX_MS = 3 * 864e5;
+const fixedBy = (r, f) => r.files.find(x => x.fixOf === f.k) || null;
+const left = iso => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return 'הזמן עבר'; const h = Math.ceil(ms / 36e5); return h >= 24 ? `${Math.floor(h / 24)} ימים${h % 24 ? ` ו-${h % 24} שעות` : ''}` : `${h} שעות`; };
+/* המשתמש יכול לערוך / למחוק קובץ רק כל עוד הבודק לא סימן "תקין" או "לא תקין" */
+const canMod = f => !!f && f.st === 'p' && !f.deliv && !f.gone;
+const LOCKED = 'הקובץ כבר נבדק (סומן תקין / לא תקין) – לא ניתן לערוך או למחוק אותו';
 
 /* ממתינים לחיבור לענן לפני העלאה – אחרת הבקשה נשמרת רק בדפדפן של המשתמש */
 async function cloudOk(ms) {
@@ -29852,7 +29860,9 @@ function portalHtml() {
       <div class="lgp-sel" id="lgpSel"></div>
       <div style="margin-top:12px"><button type="button" class="lgp-btn" data-a="send" id="lgpSend"><i class="fa-solid fa-paper-plane"></i> שליחת המסמכים</button></div>
       <div class="lgp-msg" id="lgpMsg"></div></div>
-    <div class="lgp-c"><h3><i class="fa-solid fa-list-check"></i> הבקשות שלי</h3><div id="lgpList"></div></div>
+    <div class="lgp-c"><h3><i class="fa-solid fa-list-check"></i> הבקשות שלי</h3>
+      <div style="font-size:12.5px;color:#475569;margin:-4px 0 6px"><i class="fa-solid fa-circle-info"></i> כל עוד קובץ לא נבדק אפשר לערוך או למחוק אותו (נדרשת סיבה). קובץ שנדחה – יש 3 ימים לצרף תיקון, אחרת הבקשה תימחק ולא תטופל.</div>
+      <div id="lgpList"></div></div>
   </div>`;
 }
 function ensurePortal() {
@@ -29900,9 +29910,13 @@ function renderPortalLists() {
   const L = $('lgpList'); if (!L) return;
   L.innerHTML = reqs.length ? reqs.map(r => `<div class="lgp-rq"><div class="hd"><b>${E(r.subj)}</b><span>· נשלח ${fmt(r.at)}</span><span>· ${r.files.length} קבצים</span></div>
     ${r.note ? `<div style="font-size:12.5px;color:#475569;margin-bottom:6px">${E(r.note)}</div>` : ''}
-    ${r.files.map(f => `<div class="lgp-f"><div class="nm"><i class="fa-solid ${/\.pdf$/i.test(f.name) ? 'fa-file-pdf' : 'fa-file-word'}"></i> ${E(f.name)}<small>${size(f.size)}${f.fixOf ? ' · קובץ מתוקן' : ''}${f.gone ? ' · <i class="fa-solid fa-trash"></i> נמחק מהמערכת' : ''}</small></div>${stTxt(f)}
-      ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבת הדחייה:</b> ${E(f.why || '-')} <small>(${fmt(f.rAt)})</small>
-        <div style="margin-top:6px"><button type="button" class="lgp-btn o s" data-a="fix" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-rotate"></i> העלאת קובץ מתוקן</button></div></div>` : ''}
+    ${r.files.map(f => `<div class="lgp-f"><div class="nm"><i class="fa-solid ${/\.pdf$/i.test(f.name) ? 'fa-file-pdf' : 'fa-file-word'}"></i> ${E(f.name)}<small>${size(f.size)}${f.fixOf ? ' · קובץ מתוקן' : ''}${f.ed ? ` · <i class="fa-solid fa-pen"></i> ${f.ed.a === 'del' ? 'הוחלף' : 'נערך'} ב-${fmt(f.ed.at)}` : ''}${f.gone ? ' · <i class="fa-solid fa-trash"></i> נמחק מהמערכת' : ''}</small></div>${stTxt(f)}
+      ${canMod(f) ? `<button type="button" class="lgp-btn o s" data-a="fedit" data-r="${r.id}" data-k="${f.k}" title="החלפת הקובץ (נדרשת סיבה)"><i class="fa-solid fa-pen"></i> עריכה</button>
+        <button type="button" class="lgp-btn o s" data-a="fdel" data-r="${r.id}" data-k="${f.k}" title="מחיקת הקובץ (נדרשת סיבה)" style="color:#dc2626"><i class="fa-solid fa-trash"></i> מחיקה</button>` : ''}
+      ${f.st === 'rej' ? (() => { const fx = fixedBy(r, f); return `<div class="lgp-why x"><b>סיבת הדחייה:</b> ${E(f.why || '-')} <small>(${fmt(f.rAt)})</small>
+        ${fx ? `<div style="margin-top:6px;color:#065f46;font-weight:700"><i class="fa-solid fa-circle-check"></i> צורף קובץ מתוקן: ${E(fx.name)} – נשלח לבדיקה</div>`
+          : `<div style="margin-top:6px;background:#fff;border:2px solid #dc2626;border-radius:10px;padding:7px 10px;font-weight:800"><i class="fa-solid fa-clock"></i> נותרו ${left(f.due)} לצרף קובץ מתוקן${f.due ? ` (עד ${fmt(f.due)})` : ''}. אם לא יצורף תיקון – הבקשה תימחק ולא תטופל.</div>
+        <div style="margin-top:6px"><button type="button" class="lgp-btn r s" data-a="fix" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-rotate"></i> העלאת קובץ מתוקן</button></div>`}</div>`; })() : ''}
       ${f.st === 'ok' ? `<div class="lgp-why k">הקובץ נבדק, נמצא תקין והועבר להמשך טיפול <small>(${fmt(f.rAt)})</small>${f.deliv && f.deliv.conf ? `<br><i class="fa-solid fa-circle-check"></i> הבקשה טופלה – הקובץ המאושר הורד ב-${fmt(f.deliv.conf)}${f.deliv.del ? ' ונמחק מהמערכת' : ''}` : f.deliv ? '<br><b>ממתין לך קובץ מאושר – ראה למעלה</b>' : ''}</div>` : ''}</div>`).join('')}</div>`).join('')
     : '<div class="lgp-empty">עדיין לא נשלחו מסמכים</div>';
 }
@@ -29912,7 +29926,7 @@ function showPortal() {
   p.innerHTML = portalHtml(); sel = []; p.hidden = false; document.body.classList.add('lgp-on');
   renderPortalLists(); lastSig = sigUp(); popUploader();
 }
-function hidePortal() { const p = $('lgpPortal'); if (p && !p.hidden) { p.hidden = true; p.innerHTML = ''; } document.body.classList.remove('lgp-on'); }
+function hidePortal() { const p = $('lgpPortal'); if (p && !p.hidden) { p.hidden = true; p.innerHTML = ''; remDone = false; ['lgpEd', 'lgpDl', 'lgpCx', 'lgpMa'].forEach(i => $(i)?.remove()); } document.body.classList.remove('lgp-on'); }
 const sigUp = () => JSON.stringify(myReqs());
 /* כל הקבצים של המשתמש שקיבלו את אותה מסירה (מזהה קבוצה) */
 const grp = g => { const o = []; myReqs().forEach(r => r.files.forEach(f => { if (f.deliv && !f.deliv.conf && (f.deliv.gid || (r.id + '|' + f.k)) === g) o.push({ r, f }); })); return o; };
@@ -29943,20 +29957,113 @@ async function onPortalClick(e) {
     log(`העלאת מסמכים: ${empName(its[0].r.uid)} אישר/ה הורדה של הקובץ המאושר – ההורדה נפתחה`);
     save(); renderPortalLists(); lastSig = sigUp(); return;
   }
+  if (a === 'fedit') return editFile(b.dataset.r, b.dataset.k);
+  if (a === 'fdel') return delFile(b.dataset.r, b.dataset.k);
   if (a === 'fix') {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,.doc,.docx';
     i.onchange = async () => {
       const fl = i.files[0]; if (!fl) return; if (!OK_EXT.test(fl.name)) return alert('ניתן להעלות קבצי PDF או Word בלבד');
       if (!(await cloudOk(15000))) return alert('אין חיבור לשרת כרגע. נסה שוב בעוד רגע.');
+      const c0 = findF(b.dataset.r, b.dataset.k);
+      if (!c0.r) return alert('הבקשה כבר לא קיימת – ייתכן שנמחקה כי עברו 3 ימים בלי תיקון');
+      if (c0.f && fixedBy(c0.r, c0.f)) return alert('כבר צורף קובץ מתוקן לקובץ זה');
       const m = await store(fl); if (!m) return;
-      const { r, f } = findF(b.dataset.r, b.dataset.k); if (!r) return;
+      const { r, f } = findF(b.dataset.r, b.dataset.k); if (!r) { rmFile(m.id); return alert('הבקשה כבר לא קיימת'); }
       r.files.push({ k: uid('k'), fid: m.id, name: fl.name, size: fl.size, type: fl.type || '', st: 'p', fixOf: f ? f.k : '' });
       r.seenR = []; r.upd = nowIso();
       log(`העלאת מסמכים: ${empName(r.uid)} העלה/תה קובץ מתוקן "${fl.name}" לבקשה "${r.subj}"`);
       save(); renderPortalLists(); lastSig = sigUp();
+      note('✅ הקובץ המתוקן נשלח לבדיקה');
     };
     i.click();
   }
+}
+
+/* ---------- עריכה / מחיקה של קובץ ע"י משתמש ההעלאה (רק כל עוד לא נבדק) ---------- */
+function upDlg(o, onOk) {
+  const id = o.id;
+  const w = dlg(id, 'sm', o.ic, o.title, o.sub || '', `<div class="lgd-fm" style="background:#fff;border:0;padding:0">
+    ${o.intro || ''}
+    ${o.file ? `<b>${o.file} *</b><input type="file" id="${id}F" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document" style="font-size:13px">` : ''}
+    ${o.why ? `<b>${o.why} *</b><textarea id="${id}W" rows="3" maxlength="600" placeholder="חובה לכתוב סיבה"></textarea>` : ''}
+    <div class="lgp-msg" id="${id}M"></div>
+    <div class="ac"><button type="button" class="lgp-btn ${o.cls || ''}" id="${id}Go">${o.ok}</button><button type="button" class="lgp-btn o" data-close="1">ביטול</button></div></div>`);
+  const go = $(id + 'Go'), m = $(id + 'M');
+  const err = t => { m.style.color = '#dc2626'; m.textContent = t; };
+  go.onclick = async () => {
+    const fl = o.file ? (($(id + 'F').files || [])[0] || null) : null, why = o.why ? ($(id + 'W').value || '').trim() : '';
+    if (o.file && !fl) return err('⚠️ חובה לצרף קובץ');
+    if (fl && !OK_EXT.test(fl.name)) return err('⚠️ ניתן לצרף קבצי PDF או Word בלבד');
+    if (o.why && !why) return err('⚠️ חובה לכתוב סיבה');
+    go.disabled = true; const h = go.innerHTML; go.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> רגע...';
+    try { const r = await onOk(fl, why, t => { m.style.color = '#334155'; m.textContent = t; }); if (r !== false) w.remove(); }
+    catch (er) { err('⚠️ ' + (er.message || er)); }
+    finally { if (document.body.contains(go)) { go.disabled = false; go.innerHTML = h; } }
+  };
+  return w;
+}
+/* החלפת קובץ ממתין בקובץ חדש (עריכה, או מחיקה + צירוף קובץ במקומו) */
+async function replaceFile(rid, k, fl, why, act, st) {
+  st('⏳ מתחבר לשרת...');
+  if (!(await cloudOk(15000))) throw new Error('אין חיבור לשרת כרגע. נסה שוב בעוד רגע.');
+  const c0 = findF(rid, k); if (!c0.r || !canMod(c0.f)) throw new Error(LOCKED);
+  st('⏳ מעלה את הקובץ...');
+  const m = await store(fl); if (!m) throw new Error('העלאת הקובץ נכשלה');
+  const { r, f } = findF(rid, k);   /* הנתונים עשויים להתרענן מהענן בזמן ההעלאה */
+  if (!r || !canMod(f)) { rmFile(m.id); throw new Error(LOCKED); }
+  const at = nowIso(), old = f.name, oldFid = f.fid;
+  r.hist.push({ a: act, from: old, to: fl.name, why, at });
+  Object.assign(f, { k: uid('k'), fid: m.id, name: fl.name, size: fl.size, type: fl.type || '', st: 'p', ed: { a: act, why, at, from: old } });
+  r.seenR = []; r.upd = at;
+  rmFile(oldFid);
+  log(`העלאת מסמכים: ${r.uname} ${act === 'del' ? 'מחק/ה את הקובץ' : 'ערך/ה את הקובץ'} "${old}" ${act === 'del' ? 'וצירף/ה במקומו' : '← '} "${fl.name}" בבקשה "${r.subj}" – סיבה: ${why}`);
+  save(); renderPortalLists(); lastSig = sigUp();
+}
+function editFile(rid, k) {
+  const { r, f } = findF(rid, k); if (!r || !canMod(f)) return alert(LOCKED);
+  upDlg({ id: 'lgpEd', ic: 'fa-pen', title: 'עריכת קובץ', sub: E(r.subj), ok: '<i class="fa-solid fa-floppy-disk"></i> שמירת השינוי',
+    intro: `<div style="font-size:13.5px">הקובץ הנוכחי: <b>${E(f.name)}</b><br><small style="color:#64748b">בחר/י קובץ חדש שיחליף אותו. סיבת העריכה תוצג לבודק המסמכים.</small></div>`,
+    file: 'קובץ חדש (PDF / Word)', why: 'סיבת העריכה' },
+    async (fl, why, st) => { await replaceFile(rid, k, fl, why, 'edit', st); note('✅ הקובץ עודכן ונשלח שוב לבדיקה'); });
+}
+function delFile(rid, k) {
+  const { r, f } = findF(rid, k); if (!r || !canMod(f)) return alert(LOCKED);
+  upDlg({ id: 'lgpDl', ic: 'fa-trash', title: 'מחיקת קובץ', sub: E(r.subj), ok: 'המשך', cls: 'r',
+    intro: `<div style="font-size:13.5px">מחיקת הקובץ: <b>${E(f.name)}</b></div>`, why: 'סיבת המחיקה' },
+    async (_, why) => { setTimeout(() => askCancel(rid, k, why), 0); });
+}
+/* אחרי סיבת המחיקה: האם לבטל ולמחוק את כל הבקשה? */
+function askCancel(rid, k, why) {
+  const { r, f } = findF(rid, k); if (!r || !canMod(f)) return alert(LOCKED);
+  if (r.files.some(x => x.st === 'ok')) return mustAttach(rid, k, why, 'בבקשה זו יש קבצים שכבר נמצאו תקינים, ולכן לא ניתן לבטל את כל הבקשה.');
+  const o = dlg('lgpCx', 'sm', 'fa-circle-question', 'לבטל ולמחוק את הבקשה?', E(r.subj),
+    `<div style="font-size:14.5px;line-height:1.7;text-align:center"><i class="fa-solid fa-triangle-exclamation" style="font-size:38px;color:#dc2626"></i><br>
+      האם לבטל ולמחוק את הבקשה "<b>${E(r.subj)}</b>"${r.files.length > 1 ? ` (כל ${r.files.length} הקבצים)` : ''}?
+      <div style="font-size:12.5px;color:#64748b;margin-top:4px">אם תבחר/י "לא" – חובה לצרף קובץ במקום הקובץ שנמחק.</div></div>
+    <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:14px">
+      <button type="button" class="lgp-btn r" data-cy="1"><i class="fa-solid fa-trash"></i> כן, לבטל ולמחוק את הבקשה</button>
+      <button type="button" class="lgp-btn o" data-cn="1">לא</button></div>`);
+  o.addEventListener('click', async e => {
+    if (e.target.closest('[data-cy]')) { o.remove(); await cancelReq(rid, why); }
+    else if (e.target.closest('[data-cn]')) { o.remove(); mustAttach(rid, k, why); }
+  });
+}
+async function cancelReq(rid, why) {
+  if (!(await cloudOk(15000))) return alert('אין חיבור לשרת כרגע. נסה שוב בעוד רגע.');
+  const d = LD(), r = d.reqs.find(x => x.id === rid); if (!r) return;
+  if (r.files.some(x => x.st === 'ok')) return alert(LOCKED);
+  r.files.forEach(x => { if (!x.gone) rmFile(x.fid); });
+  appData.loginDocs.reqs = d.reqs.filter(x => x.id !== rid);
+  log(`העלאת מסמכים: ${r.uname} ביטל/ה ומחק/ה את הבקשה "${r.subj}" (${r.files.length} קבצים) – סיבה: ${why}`);
+  save(); renderPortalLists(); lastSig = sigUp(); note('🗑️ הבקשה בוטלה ונמחקה');
+}
+/* "לא" – חובה לצרף קובץ במקום הקובץ שנמחק (בלי צירוף – הקובץ לא נמחק) */
+function mustAttach(rid, k, why, pre) {
+  const { r, f } = findF(rid, k); if (!r || !canMod(f)) return alert(LOCKED);
+  upDlg({ id: 'lgpMa', ic: 'fa-paperclip', title: 'עליך לצרף קובץ', sub: E(r.subj), ok: '<i class="fa-solid fa-paperclip"></i> מחיקה וצירוף הקובץ', cls: 'g',
+    intro: `<div class="lgp-why x" style="font-size:13.5px">${pre ? E(pre) + '<br>' : ''}<b><i class="fa-solid fa-triangle-exclamation"></i> שים/י לב:</b> כדי למחוק את הקובץ "${E(f.name)}" עליך לצרף קובץ אחר במקומו. בלי צירוף קובץ – הקובץ לא יימחק.</div>`,
+    file: 'קובץ לצירוף (PDF / Word)' },
+    async (fl, _, st) => { await replaceFile(rid, k, fl, why, 'del', st); note('✅ הקובץ נמחק והקובץ החדש נשלח לבדיקה'); });
 }
 /* מביא את הקובץ כ-Blob ומוריד אותו למחשב (כך שאפשר למחוק אותו מיד אחרי ההורדה) */
 async function dlFile(fid, fname) {
@@ -30024,15 +30131,26 @@ async function send() {
   finally { busy = false; btn.disabled = false; }
 }
 /* הודעה קופצת למשתמש על תגובות חדשות */
+let remDone = false;
+const dueBox = f => `<div style="margin-top:6px;background:#fff;border:2px solid #dc2626;border-radius:10px;padding:7px 10px;font-weight:800;color:#991b1b"><i class="fa-solid fa-clock"></i> יש לך ${left(f.due)} לצרף קובץ מתוקן${f.due ? ` (עד ${fmt(f.due)})` : ''}. אם לא יצורף תיקון – הבקשה תימחק ולא תטופל.</div>`;
 function popUploader() {
-  const items = [];
-  myReqs().forEach(r => r.files.forEach(f => { if ((f.st === 'ok' || f.st === 'rej') && !f.seenU) items.push({ r, f }); }));
-  if (!items.length) return;
-  dlg('lgdUpPop', 'sm', 'fa-bell', 'התקבלו תגובות על המסמכים שלך', `${items.length} עדכונים`,
-    items.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>בקשה: ${E(r.subj)}</small></div>${stTxt(f)}
-      ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבה:</b> ${E(f.why || '-')}</div>` : `<div class="lgp-why k">הקובץ תקין והועבר להמשך טיפול${f.deliv && !f.deliv.conf ? ' · נשלח אליך קובץ מאושר להורדה' : ''}</div>`}</div>`).join('')
+  const u = ME(); if (!u) return;
+  const items = [], rem = [];
+  myReqs().forEach(r => r.files.forEach(f => {
+    if ((f.st === 'ok' || f.st === 'rej') && !f.seenU) items.push({ r, f });
+    else if (!remDone && f.st === 'rej' && !fixedBy(r, f)) rem.push({ r, f });   /* תזכורת פעם אחת בכל כניסה */
+  }));
+  const gone = LD().gone.filter(g => g.uid === u.id && !g.seen);
+  remDone = true;
+  if (!items.length && !rem.length && !gone.length) return;
+  const anyRej = items.some(x => x.f.st === 'rej' && !fixedBy(x.r, x.f)) || rem.length;
+  dlg('lgdUpPop', 'sm', anyRej || gone.length ? 'fa-triangle-exclamation' : 'fa-bell', anyRej ? 'קובץ נדחה – יש לך 3 ימים לצרף תיקון' : gone.length && !items.length ? 'בקשה נמחקה' : 'התקבלו תגובות על המסמכים שלך', `${items.length + rem.length + gone.length} עדכונים`,
+    gone.map(g => `<div class="lgp-why x" style="margin-bottom:8px"><i class="fa-solid fa-trash"></i> הבקשה "<b>${E(g.subj)}</b>" נמחקה ולא תטופל – לא צורף קובץ מתוקן תוך 3 ימים מהדחייה <small>(${fmt(g.at)})</small></div>`).join('')
+    + items.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>בקשה: ${E(r.subj)}</small></div>${stTxt(f)}
+      ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבה:</b> ${E(f.why || '-')}${fixedBy(r, f) ? '' : dueBox(f)}</div>` : `<div class="lgp-why k">הקובץ תקין והועבר להמשך טיפול${f.deliv && !f.deliv.conf ? ' · נשלח אליך קובץ מאושר להורדה' : ''}</div>`}</div>`).join('')
+    + (rem.length ? `<div style="font-weight:900;color:#991b1b;margin:10px 0 4px"><i class="fa-solid fa-bell"></i> תזכורת – קבצים שנדחו וממתינים לתיקון:</div>` + rem.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>בקשה: ${E(r.subj)}</small></div>${stTxt(f)}<div class="lgp-why x"><b>סיבה:</b> ${E(f.why || '-')}${dueBox(f)}</div></div>`).join('') : '')
     + `<div style="margin-top:12px"><button type="button" class="lgp-btn" data-close="1">הבנתי</button></div>`,
-    () => { items.forEach(({ f }) => { f.seenU = true; }); save(); lastSig = sigUp(); });
+    () => { items.forEach(({ f }) => { f.seenU = true; }); gone.forEach(g => { g.seen = true; }); save(); lastSig = sigUp(); });
 }
 
 /* ======================================================================
@@ -30084,6 +30202,7 @@ function centerBody() {
         ${op ? `<div class="lgd-fb">${list.map(({ r, fs }) => `<div class="lgp-rq"><div class="hd"><b>${E(r.subj)}</b><span>· ${fmt(r.at)}</span><span>· ${r.files.length} קבצים</span>
           ${isAdm(ME()) ? `<button type="button" class="lgp-btn o s" style="margin-inline-start:auto" data-a="delreq" data-r="${r.id}" title="מחיקת הבקשה"><i class="fa-solid fa-trash"></i></button>` : ''}</div>
           ${r.note ? `<div style="font-size:12.5px;color:#475569;margin-bottom:6px"><b>הערות המשתמש:</b> ${E(r.note)}</div>` : ''}
+          ${r.hist.length ? `<details style="font-size:12px;color:#92400e;margin-bottom:6px"><summary style="cursor:pointer;font-weight:800"><i class="fa-solid fa-clock-rotate-left"></i> שינויים שהמשתמש ביצע (${r.hist.length})</summary>${r.hist.map(h => `<div style="padding:3px 0;border-bottom:1px dashed #fde68a">${fmt(h.at)} · ${h.a === 'del' ? `מחק "${E(h.from)}" וצירף "${E(h.to)}"` : `ערך "${E(h.from)}" ← "${E(h.to)}"`} · <b>סיבה:</b> ${E(h.why)}</div>`).join('')}</details>` : ''}
           ${fs.map(f => fileRow(r, f, N.get(f.k))).join('')}</div>`).join('')}</div>` : ''}</div>`;
     }).join('') : '<div class="lgp-empty">אין מסמכים להצגה</div>'}`;
 }
@@ -30099,7 +30218,7 @@ function bulkBar(rows) {
       <button type="button" class="lgp-btn r s" data-a="brej" ${pc ? '' : 'disabled'}><i class="fa-solid fa-ban"></i> דחייה לנבחרים (${pc})</button>
       <button type="button" class="lgp-btn s" data-a="bdlv" ${ac ? '' : 'disabled'} title="שליחת קישור / קובץ אחד לכל הקבצים התקינים שנבחרו"><i class="fa-solid fa-share-from-square"></i> מסירה ושליחה לכל הנבחרים (${ac})</button>
       <button type="button" class="lgp-btn o s" data-a="bclr"><i class="fa-solid fa-xmark"></i> ניקוי בחירה</button>` : '<span style="font-size:12.5px;color:#64748b">סמנו קבצים בתיבות הסימון כדי לאשר, לדחות או למסור כמה קבצים יחד</span>'}
-    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת דחייה לכל ${pc} הקבצים הממתינים שנבחרו (תישלח למשתמשים) *</b><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
+    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת דחייה לכל ${pc} הקבצים הממתינים שנבחרו (תישלח למשתמשים) *</b><small style="color:#991b1b">הקבצים יוחזרו למשתמשים עם 3 ימים לצרף תיקון – אחרת הבקשה תימחק ולא תטופל</small><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
       <div class="ac"><button type="button" class="lgp-btn r s" data-a="brejgo">שליחת דחייה</button><button type="button" class="lgp-btn o s" data-a="cancel">ביטול</button></div></div>` : ''}
     ${fm === 'dlv' ? dlvForm(`מסירה אחת לכל ${ac} הקבצים התקינים שנבחרו${users.length > 1 ? ` (${users.length} משתמשים – כל אחד יקבל את המסירה על הקבצים שלו)` : ''}`, users, 'bdlvgo') : ''}
   </div>`;
@@ -30178,14 +30297,15 @@ function fileRow(r, f, num) {
     ${f.st === 'p' ? `<button type="button" class="lgp-btn g s" data-a="ok" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-check"></i> תקין</button>
       <button type="button" class="lgp-btn r s" data-a="rejf" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-ban"></i> דחייה</button>`
       : (!d ? `<button type="button" class="lgp-btn o s" data-a="undo" data-r="${r.id}" data-k="${f.k}" title="החזרה לממתין"><i class="fa-solid fa-rotate-left"></i></button>` : '')}
-    ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבת הדחייה:</b> ${E(f.why || '-')}</div>` : ''}
+    ${f.ed ? `<div class="lgp-why" style="background:#fffbeb;border:1px solid #fcd34d;color:#92400e"><i class="fa-solid fa-pen"></i> ${f.ed.a === 'del' ? `המשתמש מחק את "${E(f.ed.from)}" וצירף קובץ זה במקומו` : `המשתמש ערך את הקובץ (במקום "${E(f.ed.from)}")`} · ${fmt(f.ed.at)}<br><b>סיבה:</b> ${E(f.ed.why || '-')}</div>` : ''}
+    ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבת הדחייה:</b> ${E(f.why || '-')}${(() => { const fx = fixedBy(r, f); return fx ? `<br><b style="color:#065f46"><i class="fa-solid fa-circle-check"></i> המשתמש צירף קובץ מתוקן: ${E(fx.name)}</b>` : `<br><b><i class="fa-solid fa-clock"></i> הוחזר למשתמש לתיקון – נותרו ${left(f.due)}${f.due ? ` (עד ${fmt(f.due)})` : ''}. בלי תיקון הבקשה תימחק ולא תטופל.</b>`; })()}</div>` : ''}
     ${f.st === 'ok' ? (d ? `<div class="lgp-why ${d.conf ? 'k' : ''}" style="${d.conf ? '' : 'background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3'}">
         ${d.kind === 'link' ? (d.fid ? `<i class="fa-solid fa-link"></i> נשלח קישור לצפייה בלבד לקובץ מהמערכת: <a href="#" data-a="lview" data-r="${r.id}" data-k="${f.k}" style="text-decoration:underline">${E(d.fname || 'קובץ')}</a>` : `<i class="fa-solid fa-link"></i> נשלח קישור לצפייה בלבד: <a href="${E(d.url)}" target="_blank" rel="noopener" style="text-decoration:underline">${E(d.url.length > 60 ? d.url.slice(0, 60) + '…' : d.url)}</a>`)
           : d.del ? `<i class="fa-solid fa-paperclip"></i> צורפו: ${dFiles(d).map(x => E(x.fname)).join(', ')} <small>(נמחק לאחר ההורדה)</small>` : `<i class="fa-solid fa-paperclip"></i> צורפו: ${dFiles(d).map((x, i) => `<a href="#" data-a="dview" data-i="${i}" data-r="${r.id}" data-k="${f.k}" style="text-decoration:underline">${E(x.fname)}</a>`).join(', ')}`}
         · ${fmt(d.at)} ע"י ${E(d.byName || '')}${d.note ? ` · ${E(d.note)}` : ''}${d.mail ? ` · <i class="fa-solid fa-envelope"></i> נשלח לאימייל ${E(d.mail.to)} (${fmt(d.mail.at)})` : ''}<br>
         ${d.conf ? `<b><i class="fa-solid fa-circle-check"></i> הבקשה טופלה – המשתמש הוריד את הקובץ ב-${fmt(d.conf)}${d.del ? ' והקובץ נמחק מהמערכת' : ''}</b>` : `<b><i class="fa-solid fa-hourglass-half"></i> ${d.ok ? `המשתמש אישר הורדה (${fmt(d.ok)}) – ממתין להורדה` : 'ממתין לאישור הורדה מהמשתמש'}</b> <button type="button" class="lgp-btn o s" data-a="undlv" data-r="${r.id}" data-k="${f.k}">ביטול המסירה</button>`}</div>`
       : (fm ? '' : `<button type="button" class="lgp-btn s" data-a="dlvf" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-share-from-square"></i> מסירת קובץ ושליחה למשתמש</button>`)) : ''}
-    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת הדחייה (תישלח למשתמש) *</b><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
+    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת הדחייה (תישלח למשתמש) *</b><small style="color:#991b1b">הקובץ יוחזר למשתמש עם 3 ימים לצרף תיקון – אחרת הבקשה תימחק ולא תטופל</small><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
       <div class="ac"><button type="button" class="lgp-btn r s" data-a="rejgo" data-r="${r.id}" data-k="${f.k}">שליחת דחייה</button><button type="button" class="lgp-btn o s" data-a="cancel">ביטול</button></div></div>` : ''}
     ${fm === 'dlv' ? dlvForm(`מסירה למשתמש – לאחר שהקובץ שויך במערכת למקום המתאים${num ? ` (ממתין למסירה #${num})` : ''}`, [r.uid], 'dlvgo', r, f) : ''}
   </div>`;
@@ -30371,8 +30491,9 @@ async function onCenterClick(e) {
   if (a === 'brejgo') {
     const why = ($('lgdWhy').value || '').trim(); if (!why) return alert('יש לכתוב סיבת דחייה');
     const it = selItems().filter(x => x.f.st === 'p'), t = nowIso();
-    it.forEach(({ r, f }) => { f.st = 'rej'; f.why = why; f.rAt = t; f.rBy = W.name; f.seenU = false; r.upd = t; selK.delete(r.id + '|' + f.k); });
-    log(`העלאת מסמכים: ${it.length} קבצים נדחו – ${why}`); save(); note(`ההודעה על הדחייה נשלחה (${it.length} קבצים)`); form = null; return renderCenter();
+    const due = new Date(Date.now() + FIX_MS).toISOString();
+    it.forEach(({ r, f }) => { f.st = 'rej'; f.why = why; f.rAt = t; f.rBy = W.name; f.due = due; f.seenU = false; r.upd = t; selK.delete(r.id + '|' + f.k); });
+    log(`העלאת מסמכים: ${it.length} קבצים נדחו והוחזרו למשתמשים לתיקון תוך 3 ימים – ${why}`); save(); note(`ההודעה על הדחייה נשלחה (${it.length} קבצים) · למשתמש 3 ימים לצרף תיקון`); form = null; return renderCenter();
   }
   if (a === 'bdlv') { form = { bulk: 1, t: 'dlv' }; return renderCenter(); }
   if (a === 'bdlvgo') { const it = selItems().filter(x => x.f.st === 'ok' && !x.f.deliv); if (!it.length) return; if (await doDeliver(b, it)) renderCenter(true); return; }
@@ -30386,10 +30507,10 @@ async function onCenterClick(e) {
   if (a === 'rejf') { form = { r: r.id, k: f.k, t: 'rej' }; renderCenter(); setTimeout(() => $('lgdWhy') && $('lgdWhy').focus(), 30); return; }
   if (a === 'rejgo') {
     const why = ($('lgdWhy').value || '').trim(); if (!why) return alert('יש לכתוב סיבת דחייה');
-    f.st = 'rej'; f.why = why; f.rAt = nowIso(); f.rBy = W.name; f.seenU = false; r.upd = nowIso(); form = null;
-    log(`העלאת מסמכים: הקובץ "${f.name}" של ${r.uname} נדחה – ${why}`); save(); note('ההודעה על הדחייה נשלחה למשתמש'); return renderCenter();
+    f.st = 'rej'; f.why = why; f.rAt = nowIso(); f.rBy = W.name; f.due = new Date(Date.now() + FIX_MS).toISOString(); f.seenU = false; r.upd = nowIso(); form = null;
+    log(`העלאת מסמכים: הקובץ "${f.name}" של ${r.uname} נדחה והוחזר למשתמש לתיקון תוך 3 ימים – ${why}`); save(); note('ההודעה על הדחייה נשלחה למשתמש · יש לו 3 ימים לצרף תיקון'); return renderCenter();
   }
-  if (a === 'undo') { if (!confirm('להחזיר את הקובץ למצב "ממתין לבדיקה"?')) return; f.st = 'p'; f.why = ''; f.rAt = ''; f.rBy = ''; f.seenU = true; save(); return renderCenter(); }
+  if (a === 'undo') { if (!confirm('להחזיר את הקובץ למצב "ממתין לבדיקה"?')) return; f.st = 'p'; f.why = ''; f.rAt = ''; f.rBy = ''; f.due = ''; f.seenU = true; save(); return renderCenter(); }
   if (a === 'dlvf') { form = { r: r.id, k: f.k, t: 'dlv' }; return renderCenter(); }
   if (a === 'undlv') { if (!confirm('לבטל את המסירה? המשתמש לא יראה יותר את הקובץ / הקישור.')) return; delete f.deliv; save(); return renderCenter(); }
   if (a === 'dlvgo') { if (await doDeliver(b, [{ r, f }])) renderCenter(true); return; }
@@ -30491,8 +30612,31 @@ function onAdminChange(e) {
 /* ======================================================================
    חיבור למערכת
    ====================================================================== */
+/* ---------- קובץ שנדחה ולא תוקן תוך 3 ימים: הבקשה נמחקת ולא מטופלת ---------- */
+function cloudReady() {
+  let conf = false; try { conf = !!(getFirebaseConfig().dbUrl) && !localStorage.getItem(FB_DISABLED_KEY); } catch (e) { }
+  if (!conf) return true;
+  try { return !!(isFirebaseConnected && firebaseDb && cloudInitialLoaded); } catch (e) { return false; }
+}
+function sweep() {
+  if (!cloudReady()) return;   /* רק על נתונים עדכניים מהענן – כדי לא למחוק בקשה שכבר תוקנה במחשב אחר */
+  const d = LD(), now = Date.now(), kill = []; let ch = false;
+  d.reqs.forEach(r => r.files.forEach(f => {
+    if (f.st !== 'rej' || fixedBy(r, f)) return;
+    if (!f.due) { const b = (Date.parse(f.rAt) || now) + FIX_MS; f.due = new Date(b > now ? b : now + FIX_MS).toISOString(); ch = true; }   /* דחיות ישנות – מקבלות 3 ימים */
+    else if (Date.parse(f.due) <= now && !kill.includes(r)) kill.push(r);
+  }));
+  kill.forEach(r => {
+    r.files.forEach(x => { if (!x.gone) rmFile(x.fid); });
+    d.gone.push({ id: r.id, uid: r.uid, uname: r.uname, subj: r.subj, n: r.files.length, at: nowIso() });
+    log(`העלאת מסמכים: הבקשה "${r.subj}" של ${r.uname} נמחקה ולא תטופל – לא צורף קובץ מתוקן תוך 3 ימים מהדחייה`);
+  });
+  if (kill.length) { appData.loginDocs.reqs = d.reqs.filter(r => !kill.includes(r)); appData.loginDocs.gone = d.gone.slice(-200); }
+  if (ch || kill.length) save();
+}
 function tick() {
   const u = ME(), ls = $('loginScreen'), inApp = u && ls && ls.classList.contains('hidden');
+  if (inApp) { try { sweep(); } catch (e) { console.warn('lgd sweep', e); } }
   const pw = $('pwModal'), pwOpen = pw && !pw.classList.contains('hidden');
   lock(inApp && isUp(u));
   if (inApp && isUp(u)) {
