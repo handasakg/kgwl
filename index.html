@@ -29784,6 +29784,8 @@ html.lgp-lock body{overflow:hidden!important;background:#0f172a!important}
 #lgdAdmin th{background:#f8fafc;font-size:12px;color:#475569}
 #lgdAdmin td.c,#lgdAdmin th.c{text-align:center}
 #lgdAdmin input[type=checkbox]{width:18px;height:18px;cursor:pointer}
+/* חלון האישור / ההודעה של המערכת – מעל מסך ההעלאה ומרכז הבדיקה */
+#udlg{z-index:2147482800!important}
 </style>
 
 <script id="lgdJs">
@@ -29822,8 +29824,11 @@ const dFiles = d => !d || d.kind !== 'file' ? [] : (arr(d.files).length ? arr(d.
 const fileOpen = fid => { try { (window.openFile || openFile)(fid); } catch (e) { alert('לא ניתן לפתוח את הקובץ'); } };
 const store = async f => { const sf = window.storeFile || (typeof storeFile === 'function' ? storeFile : null); return sf ? await sf(f) : null; };
 const rmFile = id => { try { if (id && window.removeFile) window.removeFile(id); else if (id) removeFile(id); } catch (e) { } };
-/* דחייה: 3 ימים לצרף קובץ מתוקן – אחרת הבקשה נמחקת ולא מטופלת */
-const FIX_MS = 3 * 864e5;
+/* דחייה: מספר ימים לצרף קובץ מתוקן (ברירת מחדל 3, ניתן לשינוי בלוח הבקרה ולכל קובץ) – אחרת הבקשה נמחקת ולא מטופלת */
+const fixDays = () => { const n = Math.round(+((appData.loginDocs || {}).fixDays)); return n >= 1 && n <= 365 ? n : 3; };
+const daysOk = v => { const n = Math.round(+v); return n >= 1 && n <= 365 ? n : 0; };
+const plusDays = (n, from) => new Date((from || Date.now()) + n * 864e5).toISOString();
+const extPend = f => !!(f && f.ext && f.ext.st === 'p');
 const fixedBy = (r, f) => r.files.find(x => x.fixOf === f.k) || null;
 const left = iso => { const ms = Date.parse(iso) - Date.now(); if (!(ms > 0)) return 'הזמן עבר'; const h = Math.ceil(ms / 36e5); return h >= 24 ? `${Math.floor(h / 24)} ימים${h % 24 ? ` ו-${h % 24} שעות` : ''}` : `${h} שעות`; };
 /* המשתמש יכול לערוך / למחוק קובץ רק כל עוד הבודק לא סימן "תקין" או "לא תקין" */
@@ -29861,7 +29866,7 @@ function portalHtml() {
       <div style="margin-top:12px"><button type="button" class="lgp-btn" data-a="send" id="lgpSend"><i class="fa-solid fa-paper-plane"></i> שליחת המסמכים</button></div>
       <div class="lgp-msg" id="lgpMsg"></div></div>
     <div class="lgp-c"><h3><i class="fa-solid fa-list-check"></i> הבקשות שלי</h3>
-      <div style="font-size:12.5px;color:#475569;margin:-4px 0 6px"><i class="fa-solid fa-circle-info"></i> כל עוד קובץ לא נבדק אפשר לערוך או למחוק אותו (נדרשת סיבה). קובץ שנדחה – יש 3 ימים לצרף תיקון, אחרת הבקשה תימחק ולא תטופל.</div>
+      <div style="font-size:12.5px;color:#475569;margin:-4px 0 6px"><i class="fa-solid fa-circle-info"></i> כל עוד קובץ לא נבדק אפשר לערוך או למחוק אותו (נדרשת סיבה). קובץ שנדחה – יש מספר ימים מוגבל לצרף תיקון (אפשר לבקש ימים נוספים), אחרת הבקשה תימחק ולא תטופל.</div>
       <div id="lgpList"></div></div>
   </div>`;
 }
@@ -29916,8 +29921,9 @@ function renderPortalLists() {
         <button type="button" class="lgp-btn o s" data-a="fdel" data-r="${r.id}" data-k="${f.k}" title="מחיקת הקובץ (נדרשת סיבה)" style="color:#dc2626"><i class="fa-solid fa-trash"></i> מחיקה</button>` : ''}
       ${f.st === 'rej' ? (() => { const fx = fixedBy(r, f); return `<div class="lgp-why x"><b>סיבת הדחייה:</b> ${E(f.why || '-')} <small>(${fmt(f.rAt)})</small>
         ${fx ? `<div style="margin-top:6px;color:#065f46;font-weight:700"><i class="fa-solid fa-circle-check"></i> צורף קובץ מתוקן: ${E(fx.name)} – נשלח לבדיקה</div>`
-          : `<div style="margin-top:6px;background:#fff;border:2px solid #dc2626;border-radius:10px;padding:7px 10px;font-weight:800"><i class="fa-solid fa-clock"></i> נותרו ${left(f.due)} לצרף קובץ מתוקן${f.due ? ` (עד ${fmt(f.due)})` : ''}. אם לא יצורף תיקון – הבקשה תימחק ולא תטופל.</div>
-        <div style="margin-top:6px"><button type="button" class="lgp-btn r s" data-a="fix" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-rotate"></i> העלאת קובץ מתוקן</button></div>`}</div>`; })() : ''}
+          : `${dueBox(f)}
+        <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap"><button type="button" class="lgp-btn r s" data-a="fix" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-rotate"></i> העלאת קובץ מתוקן</button>
+          ${extPend(f) ? '' : `<button type="button" class="lgp-btn o s" data-a="ext" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-calendar-plus"></i> בקשת ימים נוספים</button>`}</div>`}</div>`; })() : ''}
       ${f.st === 'ok' ? `<div class="lgp-why k">הקובץ נבדק, נמצא תקין והועבר להמשך טיפול <small>(${fmt(f.rAt)})</small>${f.deliv && f.deliv.conf ? `<br><i class="fa-solid fa-circle-check"></i> הבקשה טופלה – הקובץ המאושר הורד ב-${fmt(f.deliv.conf)}${f.deliv.del ? ' ונמחק מהמערכת' : ''}` : f.deliv ? '<br><b>ממתין לך קובץ מאושר – ראה למעלה</b>' : ''}</div>` : ''}</div>`).join('')}
     ${hist(r)}</div>`).join('')
     : '<div class="lgp-empty">עדיין לא נשלחו מסמכים</div>';
@@ -29960,6 +29966,7 @@ async function onPortalClick(e) {
     save(); renderPortalLists(); lastSig = sigUp(); return;
   }
   if (a === 'fedit') return editFile(b.dataset.r, b.dataset.k);
+  if (a === 'ext') return extReq(b.dataset.r, b.dataset.k);
   if (a === 'fdel') return delFile(b.dataset.r, b.dataset.k);
   if (a === 'fix') {
     const i = document.createElement('input'); i.type = 'file'; i.accept = '.pdf,.doc,.docx';
@@ -29967,7 +29974,7 @@ async function onPortalClick(e) {
       const fl = i.files[0]; if (!fl) return; if (!OK_EXT.test(fl.name)) return alert('ניתן להעלות קבצי PDF או Word בלבד');
       if (!(await cloudOk(15000))) return alert('אין חיבור לשרת כרגע. נסה שוב בעוד רגע.');
       const c0 = findF(b.dataset.r, b.dataset.k);
-      if (!c0.r) return alert('הבקשה כבר לא קיימת – ייתכן שנמחקה כי עברו 3 ימים בלי תיקון');
+      if (!c0.r) return alert('הבקשה כבר לא קיימת – ייתכן שנמחקה כי עבר הזמן לתיקון');
       if (c0.f && fixedBy(c0.r, c0.f)) return alert('כבר צורף קובץ מתוקן לקובץ זה');
       const m = await store(fl); if (!m) return;
       const { r, f } = findF(b.dataset.r, b.dataset.k); if (!r) { rmFile(m.id); return alert('הבקשה כבר לא קיימת'); }
@@ -30138,9 +30145,39 @@ async function send() {
 let remDone = false;
 /* היסטוריית עריכות / מחיקות של המשתמש – מוצגת מתחת לבקשה */
 const hist = r => r.hist.length ? `<div style="margin-top:8px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:8px 10px;font-size:12.5px;color:#78350f">
-    <b><i class="fa-solid fa-clock-rotate-left"></i> שינויים שביצעת בבקשה (${r.hist.length})</b>
-    ${r.hist.map(h => `<div style="padding:4px 0;border-top:1px dashed #fde68a;margin-top:4px">${h.a === 'del' ? `<i class="fa-solid fa-trash-arrow-up"></i> מחיקת הקובץ "${E(h.from)}" והעלאת "${E(h.to)}" במקומו` : `<i class="fa-solid fa-pen"></i> עריכה: "${E(h.from)}" הוחלף ב-"${E(h.to)}"`} <small>(${fmt(h.at)})</small><br><b>סיבה:</b> ${E(h.why || '-')}</div>`).join('')}</div>` : '';
-const dueBox = f => `<div style="margin-top:6px;background:#fff;border:2px solid #dc2626;border-radius:10px;padding:7px 10px;font-weight:800;color:#991b1b"><i class="fa-solid fa-clock"></i> יש לך ${left(f.due)} לצרף קובץ מתוקן${f.due ? ` (עד ${fmt(f.due)})` : ''}. אם לא יצורף תיקון – הבקשה תימחק ולא תטופל.</div>`;
+    <b><i class="fa-solid fa-clock-rotate-left"></i> שינויים ובקשות שלך בבקשה זו (${r.hist.length})</b>
+    ${r.hist.map(h => `<div style="padding:4px 0;border-top:1px dashed #fde68a;margin-top:4px">${h.a === 'ext' ? `<i class="fa-solid fa-calendar-plus"></i> ביקשת ${h.days} ימים נוספים לתיקון "${E(h.from)}"` : h.a === 'extok' ? `<i class="fa-solid fa-circle-check"></i> אושרה הארכה של ${h.days} ימים לתיקון "${E(h.from)}"` : h.a === 'del' ? `<i class="fa-solid fa-trash-arrow-up"></i> מחיקת הקובץ "${E(h.from)}" והעלאת "${E(h.to)}" במקומו` : `<i class="fa-solid fa-pen"></i> עריכה: "${E(h.from)}" הוחלף ב-"${E(h.to)}"`} <small>(${fmt(h.at)})</small>${h.why ? `<br><b>סיבה:</b> ${E(h.why)}` : ''}</div>`).join('')}</div>` : '';
+const extLine = f => !f.ext ? '' : f.ext.st === 'p' ? `<div style="margin-top:6px;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;border-radius:10px;padding:7px 10px;font-weight:700"><i class="fa-solid fa-hourglass-half"></i> ביקשת ${f.ext.days} ימים נוספים (${fmt(f.ext.at)}) – ממתין לאישור. עד ההחלטה הבקשה לא תימחק.<br><small>הסיבה שכתבת: ${E(f.ext.why)}</small></div>`
+  : f.ext.st === 'ok' ? `<div style="margin-top:6px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;border-radius:10px;padding:7px 10px;font-weight:700"><i class="fa-solid fa-circle-check"></i> בקשת ההארכה אושרה – נוספו ${f.ext.okDays} ימים (${fmt(f.ext.dAt)})</div>` : '';
+const dueBox = f => (extPend(f) ? '' : `<div style="margin-top:6px;background:#fff;border:2px solid #dc2626;border-radius:10px;padding:7px 10px;font-weight:800;color:#991b1b"><i class="fa-solid fa-clock"></i> נותרו ${left(f.due)} לצרף קובץ מתוקן${f.due ? ` (עד ${fmt(f.due)})` : ''}. אם לא יצורף תיקון – הבקשה תימחק ולא תטופל.${f.dueEd && !f.dueEd.seen ? `<br><small style="color:#3730a3">המועד עודכן ע"י ${E(f.dueEd.by)} ב-${fmt(f.dueEd.at)}</small>` : ''}</div>`) + extLine(f);
+const goneTxt = g => g.kind === 'deny'
+  ? `<i class="fa-solid fa-trash"></i> בקשת ההארכה שלך לבקשה "<b>${E(g.subj)}</b>" לא אושרה – הבקשה והקבצים נמחקו ולא יטופלו <small>(${fmt(g.at)})</small><div style="margin-top:4px"><b>סיבת אי-האישור:</b> ${E(g.why || '-')}</div>`
+  : `<i class="fa-solid fa-trash"></i> הבקשה "<b>${E(g.subj)}</b>" נמחקה ולא תטופל – לא צורף קובץ מתוקן בזמן שנקבע <small>(${fmt(g.at)})</small>`;
+/* המשתמש מבקש ימים נוספים לתיקון – עובר לאישור המנהל / הבודק */
+function extReq(rid, k) {
+  const { r, f } = findF(rid, k); if (!r || !f || f.st !== 'rej' || fixedBy(r, f)) return;
+  if (extPend(f)) return alert('כבר נשלחה בקשה לימים נוספים – ממתינה לאישור');
+  const o = dlg('lgpExt', 'sm', 'fa-calendar-plus', 'בקשת ימים נוספים לתיקון', E(r.subj), `<div class="lgd-fm" style="background:#fff;border:0;padding:0">
+    <div style="font-size:13.5px">קובץ: <b>${E(f.name)}</b><br>המועד הנוכחי: <b>${fmt(f.due)}</b> (נותרו ${left(f.due)})</div>
+    <b>כמה ימים נוספים? *</b><input type="number" id="lgpExtD" min="1" max="60" value="3" style="width:110px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px">
+    <b>סיבת הבקשה *</b><textarea id="lgpExtW" rows="3" maxlength="600" placeholder="למה צריך עוד זמן?"></textarea>
+    <small style="color:#64748b">הבקשה תעבור לאישור. עד ההחלטה הבקשה שלך לא תימחק. אם ההארכה לא תאושר – הבקשה והקבצים יימחקו.</small>
+    <div class="lgp-msg" id="lgpExtM"></div>
+    <div class="ac"><button type="button" class="lgp-btn" id="lgpExtGo"><i class="fa-solid fa-paper-plane"></i> שליחת הבקשה</button><button type="button" class="lgp-btn o" data-close="1">ביטול</button></div></div>`);
+  $('lgpExtGo').onclick = async () => {
+    const m = $('lgpExtM'), n = Math.round(+$('lgpExtD').value), why = ($('lgpExtW').value || '').trim();
+    m.style.color = '#dc2626';
+    if (!(n >= 1 && n <= 60)) return m.textContent = '⚠️ יש להזין מספר ימים בין 1 ל-60';
+    if (!why) return m.textContent = '⚠️ חובה לכתוב סיבה';
+    if (!(await cloudOk(15000))) return m.textContent = '⚠️ אין חיבור לשרת כרגע. נסה שוב בעוד רגע.';
+    const c = findF(rid, k); if (!c.f || c.f.st !== 'rej') { o.remove(); return alert('הבקשה כבר לא קיימת'); }
+    const at = nowIso();
+    c.f.ext = { days: n, why, at, st: 'p', seenBy: [] }; c.r.upd = at;
+    c.r.hist.push({ a: 'ext', from: c.f.name, days: n, why, at });
+    log(`העלאת מסמכים: ${c.r.uname} ביקש/ה ${n} ימים נוספים לתיקון "${c.f.name}" (בקשה "${c.r.subj}") – ${why}`);
+    save(); o.remove(); renderPortalLists(); lastSig = sigUp(); note('✅ הבקשה לימים נוספים נשלחה לאישור');
+  };
+}
 function popUploader() {
   const u = ME(); if (!u) return;
   const items = [], rem = [];
@@ -30152,14 +30189,16 @@ function popUploader() {
   remDone = true;
   if (!items.length && !rem.length && !gone.length) return;
   const anyRej = items.some(x => x.f.st === 'rej' && !fixedBy(x.r, x.f)) || rem.length;
-  dlg('lgdUpPop', 'sm', anyRej || gone.length ? 'fa-triangle-exclamation' : 'fa-bell', anyRej ? 'קובץ נדחה – יש לך 3 ימים לצרף תיקון' : gone.length && !items.length ? 'בקשה נמחקה' : 'התקבלו תגובות על המסמכים שלך', `${items.length + rem.length + gone.length} עדכונים`,
-    gone.map(g => `<div class="lgp-why x" style="margin-bottom:8px"><i class="fa-solid fa-trash"></i> הבקשה "<b>${E(g.subj)}</b>" נמחקה ולא תטופל – לא צורף קובץ מתוקן תוך 3 ימים מהדחייה <small>(${fmt(g.at)})</small></div>`).join('')
+  dlg('lgdUpPop', 'sm', anyRej || gone.length ? 'fa-triangle-exclamation' : 'fa-bell', anyRej ? 'קובץ נדחה – יש לצרף תיקון בזמן שנקבע' : gone.length && !items.length ? 'בקשה נמחקה' : 'התקבלו תגובות על המסמכים שלך', `${items.length + rem.length + gone.length} עדכונים`,
+    gone.map(g => `<div class="lgp-why x" style="margin-bottom:8px">${goneTxt(g)}</div>`).join('')
     + items.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>בקשה: ${E(r.subj)}</small></div>${stTxt(f)}
-      ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבה:</b> ${E(f.why || '-')}${fixedBy(r, f) ? '' : dueBox(f)}</div>` : `<div class="lgp-why k">הקובץ תקין והועבר להמשך טיפול${f.deliv && !f.deliv.conf ? ' · נשלח אליך קובץ מאושר להורדה' : ''}</div>`}</div>`).join('')
-    + (rem.length ? `<div style="font-weight:900;color:#991b1b;margin:10px 0 4px"><i class="fa-solid fa-bell"></i> תזכורת – קבצים שנדחו וממתינים לתיקון:</div>` + rem.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>בקשה: ${E(r.subj)}</small></div>${stTxt(f)}<div class="lgp-why x"><b>סיבה:</b> ${E(f.why || '-')}${dueBox(f)}</div></div>`).join('') : '')
+      ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבה:</b> ${E(f.why || '-')}${fixedBy(r, f) ? '' : dueBox(f) + extBtn(r, f)}</div>` : `<div class="lgp-why k">הקובץ תקין והועבר להמשך טיפול${f.deliv && !f.deliv.conf ? ' · נשלח אליך קובץ מאושר להורדה' : ''}</div>`}</div>`).join('')
+    + (rem.length ? `<div style="font-weight:900;color:#991b1b;margin:10px 0 4px"><i class="fa-solid fa-bell"></i> תזכורת – קבצים שנדחו וממתינים לתיקון:</div>` + rem.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>בקשה: ${E(r.subj)}</small></div>${stTxt(f)}<div class="lgp-why x"><b>סיבה:</b> ${E(f.why || '-')}${dueBox(f)}${extBtn(r, f)}</div></div>`).join('') : '')
     + `<div style="margin-top:12px"><button type="button" class="lgp-btn" data-close="1">הבנתי</button></div>`,
-    () => { items.forEach(({ f }) => { f.seenU = true; }); gone.forEach(g => { g.seen = true; }); save(); lastSig = sigUp(); });
+    () => { items.forEach(({ f }) => { f.seenU = true; if (f.dueEd) f.dueEd.seen = true; }); gone.forEach(g => { g.seen = true; }); save(); lastSig = sigUp(); })
+  .addEventListener('click', e => { const x = e.target.closest('[data-ext]'); if (x) { $('lgdUpPop')?.querySelector('[data-close]')?.click(); extReq(x.dataset.r, x.dataset.ext); } });
 }
+const extBtn = (r, f) => extPend(f) || (f.ext && f.ext.st === 'ok') ? '' : `<div style="margin-top:6px"><button type="button" class="lgp-btn o s" data-ext="${f.k}" data-r="${r.id}"><i class="fa-solid fa-calendar-plus"></i> בקשת ימים נוספים</button></div>`;
 
 /* ======================================================================
    2) מרכז בדיקת מסמכים (מנהל מערכת + מי שהוגדר בלוח הבקרה)
@@ -30179,7 +30218,8 @@ const pendCount = () => LD().reqs.reduce((n, r) => n + r.files.filter(f => f.st 
 const awList = () => { const o = []; LD().reqs.forEach(r => r.files.forEach(f => { if (f.st === 'ok' && !f.deliv) o.push({ r, f }); })); return o.sort((x, y) => String(x.f.rAt).localeCompare(String(y.f.rAt))); };
 const awCount = () => awList().length;
 const awNum = () => { const m = new Map(); awList().forEach((x, i) => m.set(x.f.k, i + 1)); return m; };
-const match = (f, t) => t === 'all' || (t === 'aw' ? f.st === 'ok' && !f.deliv : t === 'dl' ? !!(f.deliv && !f.deliv.conf) : f.st === t);
+const extCount = () => LD().reqs.reduce((n, r) => n + r.files.filter(f => f.st === 'rej' && extPend(f)).length, 0);
+const match = (f, t) => t === 'all' || (t === 'ext' ? f.st === 'rej' && extPend(f) : t === 'aw' ? f.st === 'ok' && !f.deliv : t === 'dl' ? !!(f.deliv && !f.deliv.conf) : f.st === t);
 let closedF = new Set(), selK = new Set();
 const selItems = () => [...selK].map(x => { const [rid, k] = x.split('|'); return findF(rid, k); }).filter(x => x.f);
 const emp = id => (appData.employees || []).find(x => x.id === id) || null;
@@ -30192,10 +30232,10 @@ function centerBody() {
   /* תיקייה לכל משתמש */
   const fold = new Map();
   rows.forEach(x => { if (!fold.has(x.r.uid)) fold.set(x.r.uid, []); fold.get(x.r.uid).push(x); });
-  const T = [['p', 'ממתינים לבדיקה'], ['aw', 'תקינים – ממתינים למסירה'], ['ok', 'תקינים'], ['rej', 'נדחו'], ['dl', 'ממתינים לאישור הורדה'], ['all', 'הכל']];
+  const T = [['p', 'ממתינים לבדיקה'], ['aw', 'תקינים – ממתינים למסירה'], ['ok', 'תקינים'], ['rej', 'נדחו'], ['ext', 'בקשות לימים נוספים'], ['dl', 'ממתינים לאישור הורדה'], ['all', 'הכל']];
   /* ניקוי בחירה של קבצים שכבר לא קיימים */
   [...selK].forEach(x => { const [rid, k] = x.split('|'); if (!findF(rid, k).f) selK.delete(x); });
-  return `<div class="lgd-tb">${T.map(([k, n]) => `<button type="button" data-a="tab" data-t="${k}" class="${cTab === k ? 'on' : ''}${k === 'aw' && cnt('aw') ? ' aw' : ''}">${n} (${cnt(k)})</button>`).join('')}
+  return `<div class="lgd-tb">${T.map(([k, n]) => `<button type="button" data-a="tab" data-t="${k}" class="${cTab === k ? 'on' : ''}${(k === 'aw' || k === 'ext') && cnt(k) ? ' aw' : ''}">${n} (${cnt(k)})</button>`).join('')}
       <input type="search" id="lgdQ" placeholder="חיפוש לפי שם משתמש, נושא או קובץ" value="${E(cQ)}"></div>
     ${bulkBar(rows)}
     ${fold.size ? [...fold.entries()].map(([id, list]) => {
@@ -30210,7 +30250,7 @@ function centerBody() {
         ${op ? `<div class="lgd-fb">${list.map(({ r, fs }) => `<div class="lgp-rq"><div class="hd"><b>${E(r.subj)}</b><span>· ${fmt(r.at)}</span><span>· ${r.files.length} קבצים</span>
           ${isAdm(ME()) ? `<button type="button" class="lgp-btn o s" style="margin-inline-start:auto" data-a="delreq" data-r="${r.id}" title="מחיקת הבקשה"><i class="fa-solid fa-trash"></i></button>` : ''}</div>
           ${r.note ? `<div style="font-size:12.5px;color:#475569;margin-bottom:6px"><b>הערות המשתמש:</b> ${E(r.note)}</div>` : ''}
-          ${r.hist.length ? `<details open style="font-size:12.5px;color:#78350f;margin-bottom:6px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:800"><i class="fa-solid fa-clock-rotate-left"></i> שינויים שהמשתמש ביצע (${r.hist.length})</summary>${r.hist.map(h => `<div style="padding:3px 0;border-bottom:1px dashed #fde68a">${fmt(h.at)} · ${h.a === 'del' ? `מחק "${E(h.from)}" וצירף "${E(h.to)}"` : `ערך "${E(h.from)}" ← "${E(h.to)}"`} · <b>סיבה:</b> ${E(h.why)}</div>`).join('')}</details>` : ''}
+          ${r.hist.length ? `<details open style="font-size:12.5px;color:#78350f;margin-bottom:6px;background:#fffbeb;border:1px solid #fde68a;border-radius:10px;padding:6px 10px"><summary style="cursor:pointer;font-weight:800"><i class="fa-solid fa-clock-rotate-left"></i> שינויים שהמשתמש ביצע (${r.hist.length})</summary>${r.hist.map(h => `<div style="padding:3px 0;border-bottom:1px dashed #fde68a">${fmt(h.at)} · ${h.a === 'ext' ? `ביקש ${h.days} ימים נוספים לתיקון "${E(h.from)}"` : h.a === 'extok' ? `אושרה הארכה של ${h.days} ימים ע"י ${E(h.by || '')}` : h.a === 'del' ? `מחק "${E(h.from)}" וצירף "${E(h.to)}"` : `ערך "${E(h.from)}" ← "${E(h.to)}"`} ${h.why ? ` · <b>סיבה:</b> ${E(h.why)}` : ''}</div>`).join('')}</details>` : ''}
           ${fs.map(f => fileRow(r, f, N.get(f.k))).join('')}</div>`).join('')}</div>` : ''}</div>`;
     }).join('') : '<div class="lgp-empty">אין מסמכים להצגה</div>'}`;
 }
@@ -30226,7 +30266,7 @@ function bulkBar(rows) {
       <button type="button" class="lgp-btn r s" data-a="brej" ${pc ? '' : 'disabled'}><i class="fa-solid fa-ban"></i> דחייה לנבחרים (${pc})</button>
       <button type="button" class="lgp-btn s" data-a="bdlv" ${ac ? '' : 'disabled'} title="שליחת קישור / קובץ אחד לכל הקבצים התקינים שנבחרו"><i class="fa-solid fa-share-from-square"></i> מסירה ושליחה לכל הנבחרים (${ac})</button>
       <button type="button" class="lgp-btn o s" data-a="bclr"><i class="fa-solid fa-xmark"></i> ניקוי בחירה</button>` : '<span style="font-size:12.5px;color:#64748b">סמנו קבצים בתיבות הסימון כדי לאשר, לדחות או למסור כמה קבצים יחד</span>'}
-    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת דחייה לכל ${pc} הקבצים הממתינים שנבחרו (תישלח למשתמשים) *</b><small style="color:#991b1b">הקבצים יוחזרו למשתמשים עם 3 ימים לצרף תיקון – אחרת הבקשה תימחק ולא תטופל</small><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
+    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת דחייה לכל ${pc} הקבצים הממתינים שנבחרו (תישלח למשתמשים) *</b><label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700">ימים לתיקון: <input type="number" id="lgdDays" min="1" max="365" value="${fixDays()}" style="width:80px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px"></label><small style="color:#991b1b">הקבצים יוחזרו למשתמשים לתיקון במספר הימים שנקבע – אחרת הבקשה תימחק ולא תטופל</small><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
       <div class="ac"><button type="button" class="lgp-btn r s" data-a="brejgo">שליחת דחייה</button><button type="button" class="lgp-btn o s" data-a="cancel">ביטול</button></div></div>` : ''}
     ${fm === 'dlv' ? dlvForm(`מסירה אחת לכל ${ac} הקבצים התקינים שנבחרו${users.length > 1 ? ` (${users.length} משתמשים – כל אחד יקבל את המסירה על הקבצים שלו)` : ''}`, users, 'bdlvgo') : ''}
   </div>`;
@@ -30241,7 +30281,7 @@ function dlvForm(title, uids, act, r, f) {
       <input type="text" id="lgdDNote" maxlength="300" placeholder="הערה למשתמש (לא חובה)">
       <div class="rw"><label><input type="checkbox" id="lgdMailOn" ${anyMail ? 'checked' : ''}> לשלוח גם לאימייל ${us.length > 1 ? 'של כל משתמש' : 'של המשתמש'}</label></div>
       <div id="lgdMailBox">${us.map(u => `<div style="display:flex;gap:8px;align-items:center;margin-top:4px">${us.length > 1 ? `<span style="font-size:12.5px;font-weight:700;min-width:110px">${E(u.e.name || '')}</span>` : ''}<input type="text" data-mu="${E(u.id)}" dir="ltr" value="${E(u.e.email || '')}" placeholder="name@example.com"></div>`).join('')}</div>
-      <small style="color:#64748b">המשתמש יחויב לאשר במערכת שביצע הורדה, ומיד לאחר האישור הגישה שלו לקובץ / לקישור במערכת תיחסם. לאימייל נשלחים הקבצים (או קישורי הורדה אם הקובץ גדול).</small>
+      <small style="color:#64748b">המשתמש יחויב לאשר במערכת שביצע הורדה, ומיד לאחר האישור הגישה שלו לקובץ / לקישור במערכת תיחסם. לאימייל נשלח <b>רק קישור כניסה למערכת</b>${appUrl() ? ` (<span dir="ltr">${E(appUrl())}</span>)` : ' – <b style="color:#dc2626">יש להגדיר את כתובת המערכת בלוח הבקרה</b>'} – הקובץ עצמו לא נשלח באימייל ואפשר להוריד אותו רק מתוך המערכת.</small>
       <div class="ac"><button type="button" class="lgp-btn g s" data-a="${act}"${r ? ` data-r="${r.id}" data-k="${f.k}"` : ''}><i class="fa-solid fa-paper-plane"></i> שליחה למשתמש</button><button type="button" class="lgp-btn o s" data-a="cancel">ביטול</button></div></div>`;
 }
 /* קריאת טופס המסירה → אובייקט מסירה (מעלה קבצים פעם אחת) */
@@ -30261,13 +30301,16 @@ async function readDlv(b, uids) {
   }
   return { d, nt, mOn, mails };
 }
-const mailFilesOf = d => d.kind === 'link' && d.fid ? [{ fid: d.fid, fname: d.fname, fsize: d.fsize }] : dFiles(d);
-const mailLinksOf = d => d.kind === 'link' && !d.fid ? [{ label: 'קישור לצפייה', url: d.url }] : [];
+/* לאימייל נשלח רק קישור כניסה למערכת – הקובץ עצמו מורד רק מתוך המערכת, אחרי התחברות */
+const appUrl = () => { const v = String(LD().appUrl || '').trim(); if (v) return v; try { return /^https?:$/.test(location.protocol) ? location.origin + location.pathname : ''; } catch (e) { return ''; } };
+const sysLink = () => { const u = appUrl(); if (!u) throw new Error('לא הוגדרה כתובת המערכת לקישור באימייל.\nיש להזין אותה בלוח הבקרה ← "העלאת מסמכים ממסך הכניסה" ← "כתובת המערכת".'); return [{ label: 'כניסה למערכת להורדת הקובץ', url: u }]; };
+const ONLY_SYS = '\n\nמטעמי אבטחה הקובץ לא מצורף לאימייל – ניתן להוריד אותו רק מתוך המערכת.\nיש להיכנס לקישור, להתחבר עם שם המשתמש והסיסמה שלך, לאשר הורדה ולהוריד את הקובץ.';
 /* מסירה בפועל לרשימת קבצים: מסירה משותפת (gid), אימייל אחד לכל משתמש */
 async function doDeliver(b, items) {
   const W = who(), uids = [...new Set(items.map(x => x.r.uid))];
   const lbl = b.innerHTML; b.disabled = true;
   try {
+    if ($('lgdMailOn') && $('lgdMailOn').checked) sysLink();   /* בדיקה לפני העלאה */
     const { d, nt, mOn, mails } = await readDlv(b, uids);
     const mailed = {};
     if (mOn) for (const id of uids) {
@@ -30276,8 +30319,8 @@ async function doDeliver(b, items) {
       b.innerHTML = '⏳ שולח אימייל...';
       try {
         await mailSend(mails[id], mine.length > 1 ? `מסמכים מאושרים (${mine.length})` : `מסמך מאושר – ${mine[0].r.subj}`,
-          `שלום ${nm},\n${mine.length > 1 ? 'הקבצים הבאים נבדקו ונמצאו תקינים והועברו להמשך טיפול:\n' + mine.map(x => '• ' + x.f.name + ' (' + x.r.subj + ')').join('\n') : `הקובץ "${mine[0].f.name}" נבדק ונמצא תקין והועבר להמשך טיפול.`}${nt ? '\n' + nt : ''}`,
-          mailFilesOf(d), mailLinksOf(d));
+          `שלום ${nm},\n${mine.length > 1 ? 'הקבצים הבאים נבדקו ונמצאו תקינים והועברו להמשך טיפול:\n' + mine.map(x => '• ' + x.f.name + ' (' + x.r.subj + ')').join('\n') : `הקובץ "${mine[0].f.name}" נבדק ונמצא תקין והועבר להמשך טיפול.`}\n${d.kind === 'link' ? 'ממתין לך במערכת קישור לצפייה.' : 'ממתין לך במערכת קובץ מאושר להורדה.'}${nt ? '\n' + nt : ''}${ONLY_SYS}`,
+          [], sysLink());
         mailed[id] = { to: mails[id], at: nowIso() };
         const ee = emp(id); if (ee && ee.email !== mails[id]) ee.email = mails[id];
       } catch (er) { mailErr(er); if (!confirm(`האימייל ל-${nm} לא נשלח. למסור במערכת בכל זאת?`)) { b.disabled = false; b.innerHTML = lbl; return false; } }
@@ -30308,14 +30351,27 @@ function fileRow(r, f, num) {
     ${f.st === 'p' ? `<button type="button" class="lgp-btn g s" data-a="ok" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-check"></i> תקין</button>
       <button type="button" class="lgp-btn r s" data-a="rejf" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-ban"></i> דחייה</button>`
       : (!d ? `<button type="button" class="lgp-btn o s" data-a="undo" data-r="${r.id}" data-k="${f.k}" title="החזרה לממתין"><i class="fa-solid fa-rotate-left"></i></button>` : '')}
-    ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבת הדחייה:</b> ${E(f.why || '-')}${(() => { const fx = fixedBy(r, f); return fx ? `<br><b style="color:#065f46"><i class="fa-solid fa-circle-check"></i> המשתמש צירף קובץ מתוקן: ${E(fx.name)}</b>` : `<br><b><i class="fa-solid fa-clock"></i> הוחזר למשתמש לתיקון – נותרו ${left(f.due)}${f.due ? ` (עד ${fmt(f.due)})` : ''}. בלי תיקון הבקשה תימחק ולא תטופל.</b>`; })()}</div>` : ''}
+    ${f.st === 'rej' ? `<div class="lgp-why x"><b>סיבת הדחייה:</b> ${E(f.why || '-')}${(() => { const fx = fixedBy(r, f); return fx ? `<br><b style="color:#065f46"><i class="fa-solid fa-circle-check"></i> המשתמש צירף קובץ מתוקן: ${E(fx.name)}</b>` : `<br><b><i class="fa-solid fa-clock"></i> הוחזר למשתמש לתיקון – נותרו ${left(f.due)}${f.due ? ` (עד ${fmt(f.due)})` : ''}. בלי תיקון הבקשה תימחק ולא תטופל.</b>${extPend(f) ? ' <b style="color:#3730a3">(מוקפא עד ההחלטה על ההארכה)</b>' : ''}
+        ${f.ext && f.ext.st === 'ok' ? `<br><small style="color:#065f46">✔ אושרה הארכה של ${f.ext.okDays} ימים ע"י ${E(f.ext.by || '')} (${fmt(f.ext.dAt)})</small>` : ''}
+        ${fm === 'days' ? '' : ` <button type="button" class="lgp-btn o s" data-a="days" data-r="${r.id}" data-k="${f.k}" style="margin-top:4px"><i class="fa-solid fa-calendar-days"></i> עריכת ימים לטיפול</button>`}`; })()}</div>
+    ${extPend(f) && !fixedBy(r, f) ? `<div class="lgd-fm" style="background:#eef2ff;border-color:#818cf8"><b style="color:#3730a3"><i class="fa-solid fa-calendar-plus"></i> המשתמש ביקש ${f.ext.days} ימים נוספים לתיקון <small style="font-weight:500">(${fmt(f.ext.at)})</small></b>
+      <div><b>הסיבה של המשתמש:</b> ${E(f.ext.why)}</div>
+      ${fm === 'extno' ? `<b>סיבת אי-האישור (תישלח למשתמש) *</b><small style="color:#991b1b">הבקשה וכל הקבצים שבה יימחקו ולא יטופלו</small><textarea id="lgdExtNo" rows="2" maxlength="600"></textarea>
+        <div class="ac"><button type="button" class="lgp-btn r s" data-a="extnogo" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-trash"></i> אי-אישור ומחיקת הבקשה</button><button type="button" class="lgp-btn o s" data-a="cancel">ביטול</button></div>`
+      : `<div class="rw">ימים לאישור: <input type="number" id="lgdExtD-${f.k}" min="1" max="365" value="${f.ext.days}" style="width:80px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px"> <small style="font-weight:500;color:#64748b">יתווספו למועד הנוכחי (${fmt(f.due)})</small></div>
+        <div class="ac"><button type="button" class="lgp-btn g s" data-a="extok" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-check"></i> אישור ההארכה</button><button type="button" class="lgp-btn r s" data-a="extno" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-ban"></i> לא מאשר</button></div>`}</div>` : ''}
+    ${fm === 'days' ? `<div class="lgd-fm"><b><i class="fa-solid fa-calendar-days"></i> עריכת הימים לטיפול – "${E(f.name)}"</b>
+      <div class="rw">מועד נוכחי: ${fmt(f.due)} (נותרו ${left(f.due)})</div>
+      <div class="rw">מספר ימים מהיום: <input type="number" id="lgdDueD" min="1" max="365" value="${Math.max(1, Math.ceil((Date.parse(f.due) - Date.now()) / 864e5) || fixDays())}" style="width:80px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px"></div>
+      <small style="color:#64748b">המשתמש יקבל הודעה על המועד החדש.</small>
+      <div class="ac"><button type="button" class="lgp-btn s" data-a="daysgo" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-floppy-disk"></i> שמירה</button><button type="button" class="lgp-btn o s" data-a="cancel">ביטול</button></div></div>` : ''}` : ''}
     ${f.st === 'ok' ? (d ? `<div class="lgp-why ${d.conf ? 'k' : ''}" style="${d.conf ? '' : 'background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3'}">
         ${d.kind === 'link' ? (d.fid ? `<i class="fa-solid fa-link"></i> נשלח קישור לצפייה בלבד לקובץ מהמערכת: <a href="#" data-a="lview" data-r="${r.id}" data-k="${f.k}" style="text-decoration:underline">${E(d.fname || 'קובץ')}</a>` : `<i class="fa-solid fa-link"></i> נשלח קישור לצפייה בלבד: <a href="${E(d.url)}" target="_blank" rel="noopener" style="text-decoration:underline">${E(d.url.length > 60 ? d.url.slice(0, 60) + '…' : d.url)}</a>`)
           : d.del ? `<i class="fa-solid fa-paperclip"></i> צורפו: ${dFiles(d).map(x => E(x.fname)).join(', ')} <small>(נמחק לאחר ההורדה)</small>` : `<i class="fa-solid fa-paperclip"></i> צורפו: ${dFiles(d).map((x, i) => `<a href="#" data-a="dview" data-i="${i}" data-r="${r.id}" data-k="${f.k}" style="text-decoration:underline">${E(x.fname)}</a>`).join(', ')}`}
         · ${fmt(d.at)} ע"י ${E(d.byName || '')}${d.note ? ` · ${E(d.note)}` : ''}${d.mail ? ` · <i class="fa-solid fa-envelope"></i> נשלח לאימייל ${E(d.mail.to)} (${fmt(d.mail.at)})` : ''}<br>
         ${d.conf ? `<b><i class="fa-solid fa-circle-check"></i> הבקשה טופלה – המשתמש הוריד את הקובץ ב-${fmt(d.conf)}${d.del ? ' והקובץ נמחק מהמערכת' : ''}</b>` : `<b><i class="fa-solid fa-hourglass-half"></i> ${d.ok ? `המשתמש אישר הורדה (${fmt(d.ok)}) – ממתין להורדה` : 'ממתין לאישור הורדה מהמשתמש'}</b> <button type="button" class="lgp-btn o s" data-a="undlv" data-r="${r.id}" data-k="${f.k}">ביטול המסירה</button>`}</div>`
       : (fm ? '' : `<button type="button" class="lgp-btn s" data-a="dlvf" data-r="${r.id}" data-k="${f.k}"><i class="fa-solid fa-share-from-square"></i> מסירת קובץ ושליחה למשתמש</button>`)) : ''}
-    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת הדחייה (תישלח למשתמש) *</b><small style="color:#991b1b">הקובץ יוחזר למשתמש עם 3 ימים לצרף תיקון – אחרת הבקשה תימחק ולא תטופל</small><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
+    ${fm === 'rej' ? `<div class="lgd-fm"><b>סיבת הדחייה (תישלח למשתמש) *</b><label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700">ימים לתיקון: <input type="number" id="lgdDays" min="1" max="365" value="${fixDays()}" style="width:80px;padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px"></label><small style="color:#991b1b">הקובץ יוחזר למשתמש לתיקון במספר הימים שנקבע – אחרת הבקשה תימחק ולא תטופל</small><textarea id="lgdWhy" rows="2" maxlength="600"></textarea>
       <div class="ac"><button type="button" class="lgp-btn r s" data-a="rejgo" data-r="${r.id}" data-k="${f.k}">שליחת דחייה</button><button type="button" class="lgp-btn o s" data-a="cancel">ביטול</button></div></div>` : ''}
     ${fm === 'dlv' ? dlvForm(`מסירה למשתמש – לאחר שהקובץ שויך במערכת למקום המתאים${num ? ` (ממתין למסירה #${num})` : ''}`, [r.uid], 'dlvgo', r, f) : ''}
   </div>`;
@@ -30413,30 +30469,28 @@ function mailDlg(uid) {
     if (f.deliv && f.deliv.kind === 'file' && !f.deliv.del) dFiles(f.deliv).forEach(x => items.push({ t: 'dl', r, f, x }));
     if (f.deliv && f.deliv.kind === 'link') items.push(f.deliv.fid ? { t: 'dl', r, f, x: { fid: f.deliv.fid, fname: f.deliv.fname || 'קובץ', fsize: f.deliv.fsize } } : { t: 'ln', r, f, x: { url: f.deliv.url, fname: 'קישור לצפייה – ' + f.name } });
   }));
-  const o = dlg('lgdMail', 'sm', 'fa-envelope', 'שליחה לאימייל – ' + E(e.name || ''), 'בחרו קבצים לשליחה, או צרפו קבצים חדשים',
+  const o = dlg('lgdMail', 'sm', 'fa-envelope', 'שליחה לאימייל – ' + E(e.name || ''), 'נשלח רק קישור כניסה למערכת – הקבצים מורדים מתוך המערכת בלבד',
     `<div class="lgd-fm" style="background:#fff;border:0;padding:0">
       <b>כתובת אימייל *</b><input type="text" id="lgmTo" dir="ltr" value="${E(e.email || '')}" placeholder="name@example.com">
       <b>נושא</b><input type="text" id="lgmSubj" value="${E('מסמכים מאושרים – ' + ((appData.branding && appData.branding.name) || ''))}">
-      <b>הודעה</b><textarea id="lgmMsg" rows="3">שלום ${E(e.name || '')},\nמצורפים המסמכים המאושרים.</textarea>
-      <b>קבצים מהמערכת</b>
+      <b>הודעה</b><textarea id="lgmMsg" rows="3">שלום ${E(e.name || '')},\nממתינים לך במערכת מסמכים מאושרים.</textarea>
+      <b>קבצים שיוזכרו באימייל (שמות בלבד)</b>
       ${items.length ? items.map((it, i) => `<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;font-weight:600"><input type="checkbox" data-it="${i}" ${it.t !== 'up' ? 'checked' : ''}> <span>${it.t === 'ln' ? '<i class="fa-solid fa-link"></i>' : fIcon(it.x.fname)} ${E(it.x.fname)}<small style="display:block;color:#64748b;font-weight:500">${it.t === 'up' ? 'הקובץ שהמשתמש העלה (תקין)' : it.t === 'dl' ? 'קובץ מאושר שנמסר' : 'קישור שנמסר'} · ${E(it.r.subj)}</small></span></label>`).join('') : '<div class="lgp-empty" style="padding:4px">אין קבצים תקינים / שנמסרו למשתמש זה</div>'}
-      <b>צירוף קבצים חדשים מהמחשב (לא חובה)</b><input type="file" id="lgmFiles" multiple>
+      <div class="lgp-why" style="background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;font-size:12.5px"><i class="fa-solid fa-lock"></i> האימייל יכיל רק קישור כניסה למערכת${appUrl() ? `: <span dir="ltr">${E(appUrl())}</span>` : ' – <b style="color:#dc2626">יש להגדיר את כתובת המערכת בלוח הבקרה</b>'}. הקבצים לא מצורפים לאימייל ואפשר להוריד אותם רק מתוך המערכת.</div>
       <label style="display:flex;gap:6px;align-items:center;font-size:12.5px"><input type="checkbox" id="lgmSave" checked> לשמור את הכתובת בפרטי המשתמש</label>
       <div class="ac"><button type="button" class="lgp-btn g" id="lgmGo"><i class="fa-solid fa-paper-plane"></i> שליחה לאימייל</button><button type="button" class="lgp-btn o" data-close="1">ביטול</button></div>
       <div class="lgp-msg" id="lgmSt"></div></div>`);
   $('lgmGo').onclick = async () => {
     const to = $('lgmTo').value.trim(); if (!okMail(to)) return alert('יש להזין כתובת אימייל תקינה');
     const pick = [...o.querySelectorAll('[data-it]:checked')].map(c => items[+c.dataset.it]);
-    const files = pick.filter(it => it.t !== 'ln').map(it => it.x), links = pick.filter(it => it.t === 'ln').map(it => ({ label: it.x.fname, url: it.x.url }));
-    const nf = [...($('lgmFiles').files || [])];
-    if (!files.length && !links.length && !nf.length) return alert('יש לבחור לפחות קובץ אחד');
+    let links; try { links = sysLink(); } catch (er) { return alert(er.message); }
+    const names = pick.map(it => '• ' + it.x.fname + ' (' + it.r.subj + ')');
     const st = $('lgmSt'), btn = $('lgmGo'); btn.disabled = true; st.style.color = '#334155';
     try {
-      for (const fl of nf) { st.textContent = '⏳ מעלה ' + fl.name; const m = await store(fl); if (m) files.push({ fid: m.id, fname: fl.name, fsize: fl.size }); }
       st.textContent = '⏳ שולח אימייל...';
-      await mailSend(to, $('lgmSubj').value.trim() || 'מסמכים', $('lgmMsg').value, files, links);
+      await mailSend(to, $('lgmSubj').value.trim() || 'מסמכים', $('lgmMsg').value + (names.length ? '\n\n' + names.join('\n') : '') + ONLY_SYS, [], links);
       const ee = emp(uid); if (ee && $('lgmSave').checked && ee.email !== to) ee.email = to;
-      log(`העלאת מסמכים: נשלחו לאימייל ${to} (${e.name || ''}) ${files.length + links.length} פריטים`); save();
+      log(`העלאת מסמכים: נשלח לאימייל ${to} (${e.name || ''}) קישור כניסה למערכת${names.length ? ` (${names.length} קבצים)` : ''}`); save();
       st.style.color = '#059669'; st.textContent = '✅ האימייל נשלח';
       note('✅ האימייל נשלח ל-' + to); setTimeout(() => o.remove(), 900); renderCenter(true);
     } catch (er) { st.textContent = ''; mailErr(er); }
@@ -30501,9 +30555,10 @@ async function onCenterClick(e) {
   if (a === 'brejgo') {
     const why = ($('lgdWhy').value || '').trim(); if (!why) return alert('יש לכתוב סיבת דחייה');
     const it = selItems().filter(x => x.f.st === 'p'), t = nowIso();
-    const due = new Date(Date.now() + FIX_MS).toISOString();
-    it.forEach(({ r, f }) => { f.st = 'rej'; f.why = why; f.rAt = t; f.rBy = W.name; f.due = due; f.seenU = false; r.upd = t; selK.delete(r.id + '|' + f.k); });
-    log(`העלאת מסמכים: ${it.length} קבצים נדחו והוחזרו למשתמשים לתיקון תוך 3 ימים – ${why}`); save(); note(`ההודעה על הדחייה נשלחה (${it.length} קבצים) · למשתמש 3 ימים לצרף תיקון`); form = null; return renderCenter();
+    const nd = daysOk($('lgdDays') && $('lgdDays').value); if (!nd) return alert('יש להזין מספר ימים לתיקון (1–365)');
+    const due = plusDays(nd);
+    it.forEach(({ r, f }) => { f.st = 'rej'; f.why = why; f.rAt = t; f.rBy = W.name; f.due = due; f.days = nd; delete f.ext; delete f.dueEd; f.seenU = false; r.upd = t; selK.delete(r.id + '|' + f.k); });
+    log(`העלאת מסמכים: ${it.length} קבצים נדחו והוחזרו למשתמשים לתיקון תוך ${nd} ימים – ${why}`); save(); note(`ההודעה על הדחייה נשלחה (${it.length} קבצים) · ${nd} ימים לצרף תיקון`); form = null; return renderCenter();
   }
   if (a === 'bdlv') { form = { bulk: 1, t: 'dlv' }; return renderCenter(); }
   if (a === 'bdlvgo') { const it = selItems().filter(x => x.f.st === 'ok' && !x.f.deliv); if (!it.length) return; if (await doDeliver(b, it)) renderCenter(true); return; }
@@ -30514,13 +30569,37 @@ async function onCenterClick(e) {
     if (cTab === 'p') cTab = 'aw';
     form = null; return renderCenter();
   }
+  if (a === 'days') { form = { r: r.id, k: f.k, t: 'days' }; return renderCenter(); }
+  if (a === 'daysgo') {
+    const n = daysOk($('lgdDueD').value); if (!n) return alert('יש להזין מספר ימים (1–365)');
+    const old = f.due; f.due = plusDays(n); f.days = n; f.dueEd = { at: nowIso(), by: W.name, seen: false }; f.seenU = false; r.upd = nowIso(); form = null;
+    log(`העלאת מסמכים: עודכן המועד לתיקון "${f.name}" של ${r.uname} – ${n} ימים מהיום (היה ${fmt(old)})`); save(); note(`✅ המועד עודכן – ${n} ימים מהיום`); return renderCenter();
+  }
+  if (a === 'extok') {
+    if (!extPend(f)) return renderCenter();
+    const i = document.getElementById('lgdExtD-' + f.k), n = daysOk(i && i.value); if (!n) return alert('יש להזין מספר ימים (1–365)');
+    const base = Math.max(Date.parse(f.due) || 0, Date.now()), t = nowIso();
+    f.due = plusDays(n, base); Object.assign(f.ext, { st: 'ok', okDays: n, dAt: t, by: W.name }); f.seenU = false; r.upd = t;
+    r.hist.push({ a: 'extok', from: f.name, days: n, at: t, by: W.name });
+    log(`העלאת מסמכים: אושרה הארכה של ${n} ימים ל-${r.uname} לתיקון "${f.name}" – מועד חדש ${fmt(f.due)}`); save(); note(`✅ ההארכה אושרה – ${n} ימים נוספים`); form = null; return renderCenter(true);
+  }
+  if (a === 'extno') { form = { r: r.id, k: f.k, t: 'extno' }; renderCenter(); setTimeout(() => $('lgdExtNo') && $('lgdExtNo').focus(), 30); return; }
+  if (a === 'extnogo') {
+    const why = ($('lgdExtNo').value || '').trim(); if (!why) return alert('יש לכתוב את הסיבה שלא אישרת');
+    if (!confirm(`הבקשה "${r.subj}" של ${r.uname} וכל הקבצים שבה יימחקו ולא יטופלו. להמשיך?`)) return;
+    r.files.forEach(x => { if (!x.gone) rmFile(x.fid); });
+    const d = LD(); d.gone.push({ id: r.id, uid: r.uid, uname: r.uname, subj: r.subj, n: r.files.length, at: nowIso(), kind: 'deny', why, by: W.name, extDays: f.ext && f.ext.days, extWhy: f.ext && f.ext.why });
+    appData.loginDocs.reqs = d.reqs.filter(x => x.id !== r.id); appData.loginDocs.gone = d.gone.slice(-200);
+    log(`העלאת מסמכים: לא אושרה הארכה ל-${r.uname} – הבקשה "${r.subj}" והקבצים נמחקו. סיבה: ${why}`); save(); note('הבקשה נמחקה והמשתמש יקבל הודעה עם הסיבה'); form = null; return renderCenter(true);
+  }
   if (a === 'rejf') { form = { r: r.id, k: f.k, t: 'rej' }; renderCenter(); setTimeout(() => $('lgdWhy') && $('lgdWhy').focus(), 30); return; }
   if (a === 'rejgo') {
     const why = ($('lgdWhy').value || '').trim(); if (!why) return alert('יש לכתוב סיבת דחייה');
-    f.st = 'rej'; f.why = why; f.rAt = nowIso(); f.rBy = W.name; f.due = new Date(Date.now() + FIX_MS).toISOString(); f.seenU = false; r.upd = nowIso(); form = null;
-    log(`העלאת מסמכים: הקובץ "${f.name}" של ${r.uname} נדחה והוחזר למשתמש לתיקון תוך 3 ימים – ${why}`); save(); note('ההודעה על הדחייה נשלחה למשתמש · יש לו 3 ימים לצרף תיקון'); return renderCenter();
+    const nd = daysOk($('lgdDays') && $('lgdDays').value); if (!nd) return alert('יש להזין מספר ימים לתיקון (1–365)');
+    f.st = 'rej'; f.why = why; f.rAt = nowIso(); f.rBy = W.name; f.due = plusDays(nd); f.days = nd; delete f.ext; delete f.dueEd; f.seenU = false; r.upd = nowIso(); form = null;
+    log(`העלאת מסמכים: הקובץ "${f.name}" של ${r.uname} נדחה והוחזר למשתמש לתיקון תוך ${nd} ימים – ${why}`); save(); note(`ההודעה על הדחייה נשלחה למשתמש · יש לו ${nd} ימים לצרף תיקון`); return renderCenter();
   }
-  if (a === 'undo') { if (!confirm('להחזיר את הקובץ למצב "ממתין לבדיקה"?')) return; f.st = 'p'; f.why = ''; f.rAt = ''; f.rBy = ''; f.due = ''; f.seenU = true; save(); return renderCenter(); }
+  if (a === 'undo') { if (!confirm('להחזיר את הקובץ למצב "ממתין לבדיקה"?')) return; f.st = 'p'; f.why = ''; f.rAt = ''; f.rBy = ''; f.due = ''; delete f.ext; delete f.dueEd; f.seenU = true; save(); return renderCenter(); }
   if (a === 'dlvf') { form = { r: r.id, k: f.k, t: 'dlv' }; return renderCenter(); }
   if (a === 'undlv') { if (!confirm('לבטל את המסירה? המשתמש לא יראה יותר את הקובץ / הקישור.')) return; delete f.deliv; save(); return renderCenter(); }
   if (a === 'dlvgo') { if (await doDeliver(b, [{ r, f }])) renderCenter(true); return; }
@@ -30557,6 +30636,19 @@ function reviewerPop(onlyNew) {
   });
 }
 
+/* ---------- התראה למנהל / בודק: משתמש ביקש ימים נוספים ---------- */
+function extPop() {
+  const u = ME(); if (!isRv(u) || $('lgdExtPop') || $('lgdCenter')) return;   /* במרכז הבדיקה הבקשות כבר מוצגות */
+  const its = []; LD().reqs.forEach(r => r.files.forEach(f => { if (f.st === 'rej' && extPend(f) && !arr(f.ext.seenBy).includes(u.id)) its.push({ r, f }); }));
+  if (!its.length) return;
+  dlg('lgdExtPop', 'sm', 'fa-calendar-plus', 'בקשה לימים נוספים לתיקון', `${its.length} בקשות ממתינות לאישורך`,
+    its.map(({ r, f }) => `<div class="lgp-why" style="background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;margin-bottom:8px;font-size:13.5px"><b>${E(r.uname)}</b> מבקש/ת <b>${f.ext.days} ימים נוספים</b> לתיקון "${E(f.name)}" · בקשה "${E(r.subj)}" <small>(${fmt(f.ext.at)})</small>
+      <div style="margin-top:4px"><b>הסיבה:</b> ${E(f.ext.why)}</div><div style="font-size:12px;margin-top:2px">מועד נוכחי: ${fmt(f.due)}</div></div>`).join('')
+    + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="lgp-btn" data-go="1"><i class="fa-solid fa-inbox"></i> לאישור / אי-אישור</button><button type="button" class="lgp-btn o" data-close="1">אחר כך</button></div>`,
+    () => { its.forEach(({ f }) => { if (f.ext) { f.ext.seenBy = arr(f.ext.seenBy); if (!f.ext.seenBy.includes(u.id)) f.ext.seenBy.push(u.id); } }); save(); }
+  ).addEventListener('click', e => { if (e.target.closest('[data-go]')) { $('lgdExtPop')?.querySelector('[data-close]')?.click(); openCenter('ext'); } });
+}
+
 /* ---------- התראה למנהל / בודק: משתמש ביטל ומחק בקשה ---------- */
 function cxPop() {
   const u = ME(); if (!isRv(u) || $('lgdCxPop')) return;
@@ -30577,10 +30669,10 @@ function hdrBtn() {
   if (!b) {
     const ref = document.querySelector('header button[onclick="openPwModal(false)"]'); if (!ref) return;
     ref.insertAdjacentHTML('beforebegin', `<button id="lgdHdrBtn" type="button" title="מסמכים שהועלו ממסך הכניסה" class="text-xs bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 rounded-lg border border-slate-700"><i class="fa-solid fa-inbox text-sky-300"></i><span class="bd" hidden></span><span class="bd2" hidden></span></button>`);
-    b = $('lgdHdrBtn'); b.onclick = () => openCenter(pendCount() ? 'p' : awCount() ? 'aw' : 'all');
+    b = $('lgdHdrBtn'); b.onclick = () => openCenter(pendCount() ? 'p' : extCount() ? 'ext' : awCount() ? 'aw' : 'all');
   }
   const show = isRv(ME()); b.style.display = show ? '' : 'none';
-  const n = show ? pendCount() : 0, bd = b.querySelector('.bd'); bd.hidden = !n; bd.textContent = n > 99 ? '99+' : n;
+  const n = show ? pendCount() + extCount() : 0, bd = b.querySelector('.bd'); bd.hidden = !n; bd.textContent = n > 99 ? '99+' : n;
   const w = show ? awCount() : 0, b2 = b.querySelector('.bd2'); b2.hidden = !w; b2.textContent = w > 99 ? '99+' : w;
   b.title = `מסמכים שהועלו ממסך הכניסה · ${n} ממתינים לבדיקה · ${w} תקינים ממתינים למסירה`;
 }
@@ -30604,6 +30696,8 @@ function adminCard() {
   const pc = pendCount(), ac = awCount();
   c.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-3">
       <div><h3 class="font-bold text-base flex items-center"><i class="fa-solid fa-file-arrow-up text-indigo-600 ml-2"></i> העלאת מסמכים ממסך הכניסה</h3>
+      <label class="text-sm font-bold flex items-center gap-2 my-1"><i class="fa-solid fa-calendar-days text-red-600"></i> ימים לתיקון אחרי דחייה (ברירת מחדל): <input type="number" id="lgdA-fd" data-fd="1" min="1" max="365" value="${fixDays()}" style="width:80px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px"></label>
+      <label class="text-sm font-bold flex flex-wrap items-center gap-2 my-1"><i class="fa-solid fa-link text-indigo-600"></i> כתובת המערכת (לקישור שנשלח באימייל): <input type="url" id="lgdA-url" data-url="1" dir="ltr" value="${E(d.appUrl || '')}" placeholder="${E(appUrl() || 'https://...')}" style="min-width:260px;flex:1;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:400"></label>
       <p class="text-xs text-gray-500">משתמש שמסומן "העלאה בלבד" יראה אחרי ההתחברות רק מסך להעלאת קבצי PDF / Word – בלי גישה למערכת. מנהל המערכת ומי שמסומן "צפייה ובדיקה" יקבלו התראה אחרי ההתחברות, יוכלו לצפות במסמכים, לדחות עם סיבה או לאשר, ולמסור למשתמש קישור לצפייה או קובץ מאושר (המשתמש חייב לאשר הורדה – ואז הגישה נחסמת). לשני הסוגים מתווספת אוטומטית הרשאת העלאת קבצים.</p></div>
       <button type="button" data-open="1" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-inbox"></i> מרכז המסמכים${pc ? ` <span class="bg-red-600 text-white rounded-full px-2 text-xs" title="ממתינים לבדיקה">${pc}</span>` : ''}${ac ? ` <span class="bg-amber-500 text-white rounded-full px-2 text-xs" title="תקינים ממתינים למסירה">${ac}</span>` : ''}</button></div>
     ${emps.length ? `<div class="overflow-x-auto"><table><thead><tr><th>עובד</th><th>שם משתמש</th><th>תפקיד</th><th class="c">העלאה בלבד ממסך הכניסה</th><th class="c">צפייה ובדיקת מסמכים</th><th>אימייל (לשליחת קבצים)</th></tr></thead><tbody>
@@ -30616,6 +30710,8 @@ function adminCard() {
       : '<p class="text-sm text-gray-500">אין עובדים (שאינם מנהלי מערכת). הוסף עובד חדש ואז סמן אותו כאן.</p>'}`;
 }
 function onAdminChange(e) {
+  if (e.target.dataset.url) { let v = e.target.value.trim(); if (v && /^www\./i.test(v)) v = 'https://' + v; if (v && !/^https?:\/\/\S+$/i.test(v)) { alert('יש להזין כתובת תקינה (https://...)'); e.target.value = LD().appUrl || ''; return; } LD().appUrl = v; e.target.value = v; log('לוח בקרה: עודכנה כתובת המערכת לקישור באימייל'); save(); note('✅ כתובת המערכת נשמרה'); return; }
+  if (e.target.dataset.fd) { const n = daysOk(e.target.value); if (!n) { alert('יש להזין מספר ימים בין 1 ל-365'); e.target.value = fixDays(); return; } LD().fixDays = n; log(`לוח בקרה: ימים לתיקון אחרי דחייה – ${n}`); save(); note(`✅ נשמר: ${n} ימים לתיקון`); return; }
   const em = e.target.closest('[data-em]');
   if (em) {
     const ee = (appData.employees || []).find(z => z.id === em.dataset.em); if (!ee) return;
@@ -30647,13 +30743,13 @@ function sweep() {
   const d = LD(), now = Date.now(), kill = []; let ch = false;
   d.reqs.forEach(r => r.files.forEach(f => {
     if (f.st !== 'rej' || fixedBy(r, f)) return;
-    if (!f.due) { const b = (Date.parse(f.rAt) || now) + FIX_MS; f.due = new Date(b > now ? b : now + FIX_MS).toISOString(); ch = true; }   /* דחיות ישנות – מקבלות 3 ימים */
-    else if (Date.parse(f.due) <= now && !kill.includes(r)) kill.push(r);
+    if (!f.due) { const b = (Date.parse(f.rAt) || now) + fixDays() * 864e5; f.due = new Date(b > now ? b : now + fixDays() * 864e5).toISOString(); ch = true; }   /* דחיות ישנות – מקבלות את מספר הימים שנקבע */
+    else if (!extPend(f) && Date.parse(f.due) <= now && !kill.includes(r)) kill.push(r);   /* בקשת הארכה ממתינה – לא מוחקים עד ההחלטה */
   }));
   kill.forEach(r => {
     r.files.forEach(x => { if (!x.gone) rmFile(x.fid); });
     d.gone.push({ id: r.id, uid: r.uid, uname: r.uname, subj: r.subj, n: r.files.length, at: nowIso() });
-    log(`העלאת מסמכים: הבקשה "${r.subj}" של ${r.uname} נמחקה ולא תטופל – לא צורף קובץ מתוקן תוך 3 ימים מהדחייה`);
+    log(`העלאת מסמכים: הבקשה "${r.subj}" של ${r.uname} נמחקה ולא תטופל – לא צורף קובץ מתוקן בזמן שנקבע`);
   });
   if (kill.length) { appData.loginDocs.reqs = d.reqs.filter(r => !kill.includes(r)); appData.loginDocs.gone = d.gone.slice(-200); }
   if (ch || kill.length) save();
@@ -30673,16 +30769,16 @@ function tick() {
     const key = u.id + '|' + (sessionStorage.getItem('uid') || localStorage.getItem('uid') || '');
     if (loginPopDone !== key) { loginPopDone = key; notified = new Set(); setTimeout(() => reviewerPop(false), 1200); }
     else reviewerPop(true);
-    cxPop();
+    cxPop(); extPop();
     if ($('lgdCenter')) { const ae = document.activeElement; if (!(ae && $('lgdCenter').contains(ae) && /TEXTAREA|INPUT/.test(ae.tagName) && ae.id !== 'lgdQ') && !form) renderCenter(); }
   }
-  if (!inApp) { loginPopDone = ''; opened = new Set(); ['lgdCenter', 'lgdRvPop', 'lgdUpPop', 'lgdCxPop'].forEach(i => $(i)?.remove()); }
-  const v = $('view-admin'); if (v && !v.classList.contains('hidden') && !(document.activeElement && $('lgdAdmin') && $('lgdAdmin').contains(document.activeElement))) { const s = JSON.stringify([LD().up, LD().rv, pendCount(), awCount(), (appData.employees || []).map(e => [e.id, e.email || ''])]); if (s !== adminCard.__s) { adminCard.__s = s; adminCard(); } }
+  if (!inApp) { loginPopDone = ''; opened = new Set(); ['lgdCenter', 'lgdRvPop', 'lgdUpPop', 'lgdCxPop', 'lgdExtPop', 'lgpExt'].forEach(i => $(i)?.remove()); }
+  const v = $('view-admin'); if (v && !v.classList.contains('hidden') && !(document.activeElement && $('lgdAdmin') && $('lgdAdmin').contains(document.activeElement))) { const s = JSON.stringify([LD().up, LD().rv, pendCount(), awCount(), extCount(), fixDays(), (appData.employees || []).map(e => [e.id, e.email || ''])]); if (s !== adminCard.__s) { adminCard.__s = s; adminCard(); } }
 }
 const _ea = window.enterApp;
 if (typeof _ea === 'function') window.enterApp = function () { try { lock(isUp(ME())); } catch (e) { } const r = _ea.apply(this, arguments); try { tick(); } catch (e) { console.warn('lgd', e); } return r; };
 const _lo = window.logout;
-if (typeof _lo === 'function') window.logout = function () { hidePortal(); lock(false); return _lo.apply(this, arguments); };
+if (typeof _lo === 'function') window.logout = function () { hidePortal(); lock(false); form = null; loginPopDone = ''; ['lgdCenter', 'lgdRvPop', 'lgdUpPop', 'lgdCxPop', 'lgdExtPop', 'lgdMail', 'lgdDonePop'].forEach(i => $(i)?.remove()); return _lo.apply(this, arguments); };
 const _ai = window.admPanelsInit;
 if (typeof _ai === 'function') window.admPanelsInit = function () { const r = _ai.apply(this, arguments); try { adminCard.__s = ''; adminCard(); } catch (e) { console.warn('lgd admin', e); } return r; };
 const _st = window.switchTab;
@@ -31025,5 +31121,66 @@ try { renderInventoryTable(); } catch (e) { }
 })();
 </script>
 
+
+<!-- ========== כל חלון קופץ נפתח תמיד בתוך המסך שרואים ==========
+     בטלפון / טאבלט כשהמסך מוגדל (זום באצבעות) הדפדפן ממקם חלונות קופצים ביחס לכל הדף ולא לחלק שרואים –
+     לכן החלון נפתח מחוץ לתצוגה. כאן כל חלון קופץ מוצמד לאזור הגלוי, בגודל רגיל, ומעל כל השאר. -->
+<script id="popInViewJs">
+(function () {
+const vv = window.visualViewport;
+const SKIP = new Set(['loginScreen', 'lgpPortal', 'navOverlay', 'dsBg', 'navDrawer']);
+const PROPS = ['top', 'left', 'right', 'bottom', 'width', 'height', 'transform', 'transform-origin', 'max-width', 'max-height', 'min-width', 'min-height', 'box-sizing', 'margin', 'inset'];
+const fitted = new Set(), seen = new Set();
+let zTop = 0;
+const shown = el => { if (!el.isConnected || el.hidden || el.classList.contains('hidden')) return false; const cs = getComputedStyle(el); return cs.display !== 'none' && cs.visibility !== 'hidden'; };
+/* חלון קופץ = שכבה קבועה (fixed) שמכסה את כל המסך */
+function isOv(el) {
+  if (!(el instanceof HTMLElement) || SKIP.has(el.id) || !shown(el)) return false;
+  if (el.dataset.piv) return true;
+  const cs = getComputedStyle(el); if (cs.position !== 'fixed' || cs.pointerEvents === 'none') return false;
+  const r = el.getBoundingClientRect(); return r.width >= innerWidth * 0.9 && r.height >= innerHeight * 0.9;
+}
+function cands() {
+  const set = new Set([...document.body.children]);
+  document.querySelectorAll('.fixed.inset-0,.lgd-ov,#udlg,[role=dialog],[aria-modal=true]').forEach(x => { set.add(x); if (x.parentElement && x.parentElement !== document.body) set.add(x.parentElement); });
+  return [...set].filter(isOv);
+}
+const zoomed = () => !!vv && (Math.abs(vv.scale - 1) > 0.01 || Math.abs(vv.offsetLeft) > 1 || Math.abs(vv.offsetTop) > 1);
+function unfit(el) { PROPS.forEach(p => el.style.removeProperty(p)); delete el.dataset.piv; fitted.delete(el); }
+function fit(el) {
+  if (!zoomed()) { if (el.dataset.piv) unfit(el); return; }
+  const s = vv.scale, set = (p, v) => el.style.setProperty(p, v, 'important');
+  set('box-sizing', 'border-box'); set('margin', '0'); set('min-width', '0'); set('min-height', '0');
+  set('top', vv.offsetTop + 'px'); set('left', vv.offsetLeft + 'px'); set('right', 'auto'); set('bottom', 'auto');
+  set('width', vv.width * s + 'px'); set('height', vv.height * s + 'px'); set('max-width', 'none'); set('max-height', 'none');
+  set('transform', `scale(${1 / s})`); set('transform-origin', '0 0');
+  el.dataset.piv = '1'; fitted.add(el);
+}
+/* חלון חדש תמיד מעל החלונות שכבר פתוחים */
+function raise(el, all) {
+  const z = el => { const v = parseInt(getComputedStyle(el).zIndex, 10); return isNaN(v) ? 0 : v; };
+  const mx = Math.max(0, ...all.filter(x => x !== el).map(z));
+  if (z(el) <= mx) { el.style.setProperty('z-index', String(Math.min(2147483000, Math.max(mx, zTop) + 1)), 'important'); zTop = Math.max(zTop, mx + 1); el.dataset.pivZ = '1'; }
+}
+let busy = false;
+function run() {
+  busy = false;
+  let all; try { all = cands(); } catch (e) { return; }
+  [...fitted].forEach(el => { if (!all.includes(el)) unfit(el); });
+  [...seen].forEach(el => { if (!all.includes(el)) { seen.delete(el); if (el.dataset.pivZ) { el.style.removeProperty('z-index'); delete el.dataset.pivZ; } } });
+  all.forEach(el => {
+    const isNew = !seen.has(el); seen.add(el);
+    if (isNew) { raise(el, all); try { el.scrollTop = 0; } catch (e) { } }
+    fit(el);
+  });
+}
+const sched = () => { if (!busy) { busy = true; requestAnimationFrame(run); } };
+new MutationObserver(sched).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'open', 'aria-hidden'] });
+if (vv) { vv.addEventListener('resize', sched); vv.addEventListener('scroll', sched); }
+addEventListener('resize', sched); addEventListener('orientationchange', sched);
+setInterval(sched, 1500);
+sched();
+})();
+</script>
 </body>
 </html>
