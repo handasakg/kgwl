@@ -174,7 +174,40 @@ window.PrefStore = (function () {
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <!-- html2pdf.js (PDF Export) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-    
+    <script>
+    /* ===== מספור עמודים בתחתית כל PDF מיוצא: עמוד יחיד → "1", כמה עמודים → "1 / 3", "2 / 3" ... =====
+       המספור מוטבע ברגע השמירה, אחרי כל שינויי העמודים (כולל "התאם לדף 1") */
+    (function () {
+        function stamp(pdf) {
+            if (!pdf || pdf.__pgNums) return; pdf.__pgNums = true;
+            const n = pdf.internal.getNumberOfPages();
+            for (let i = 1; i <= n; i++) {
+                pdf.setPage(i);
+                const w = pdf.internal.pageSize.getWidth(), h = pdf.internal.pageSize.getHeight();
+                pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor(100, 116, 139);
+                pdf.text(n === 1 ? '1' : i + ' / ' + n, w / 2, h - 5, { align: 'center' });
+            }
+            pdf.setTextColor(0, 0, 0);
+        }
+        function hook(pdf) {
+            if (!pdf || pdf.__pgHook) return; pdf.__pgHook = true;
+            ['save', 'output'].forEach(m => {
+                const f = pdf[m]; if (typeof f !== 'function') return;
+                pdf[m] = function () { try { stamp(pdf); } catch (e) { console.warn('pdf page numbers', e); } return f.apply(this, arguments); };
+            });
+        }
+        try {
+            const W = window.html2pdf && window.html2pdf.Worker;
+            if (W && W.prototype.toPdf) {
+                const orig = W.prototype.toPdf;
+                W.prototype.toPdf = function () {
+                    return orig.apply(this, arguments).then(function () { try { hook(this.prop.pdf); } catch (e) { } });
+                };
+            }
+        } catch (e) { console.warn('pdf page numbers hook', e); }
+    })();
+    </script>
+
     <style>
         body {
             font-family: 'Assistant', sans-serif;
