@@ -24576,6 +24576,88 @@ sched();
 @media (max-width:640px){#rdOverlay{padding-top:64px}.rd-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}.rd-logo{width:52px;height:52px}.rd-form{grid-template-columns:1fr}}
 @media print{.rd-g,#rdOverlay{display:none!important}}
 #rdPanel .mzm-btn,#rdPanel .ux-xw{display:none!important}
+/* קטגוריות, מועדפים וסגנונות תצוגה */
+#rdPanel{width:min(1000px,100%)}
+.rd-tabs{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.rd-tab{all:unset;cursor:pointer;height:34px;padding:0 12px;border-radius:10px;display:inline-flex;align-items:center;gap:7px;background:#1e293b;border:1px solid #334155;font-size:13px;font-weight:800;color:#e2e8f0}
+.rd-tab:hover{background:#334155}
+.rd-tab[aria-selected=true]{background:var(--rc,#6366f1);border-color:transparent;color:#fff}
+.rd-tab.fav i{color:#fbbf24}
+.rd-tab.fav[aria-selected=true]{background:#f59e0b;color:#1c1400}
+.rd-tab.fav[aria-selected=true] i{color:#1c1400}
+.rd-n{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 5px;border-radius:9px;background:rgba(0,0,0,.3);font-size:10.5px;font-weight:800}
+.rd-srch{flex:1;min-width:150px;display:flex;align-items:center;gap:7px;height:34px;padding:0 10px;border-radius:10px;background:#0f172a;border:1px solid #334155;color:#94a3b8;box-sizing:border-box}
+.rd-srch:focus-within{outline:2px solid #818cf8;border-color:transparent}
+.rd-srch input{all:unset;flex:1;min-width:0;font-size:13px;color:#f1f5f9;direction:rtl}
+.rd-chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:thin}
+.rd-chip{all:unset;cursor:pointer;flex:none;height:30px;padding:0 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#e2e8f0;background:color-mix(in srgb,var(--cc) 18%,#0f172a);border:1px solid color-mix(in srgb,var(--cc) 45%,#334155)}
+.rd-chip i{color:color-mix(in srgb,var(--cc) 60%,#fff);font-size:11px}
+.rd-chip:hover{background:color-mix(in srgb,var(--cc) 32%,#0f172a)}
+.rd-chip[aria-pressed=true]{background:var(--cc);border-color:transparent;color:#fff}
+.rd-chip[aria-pressed=true] i{color:#fff}
+.rd-tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.rd-sg{display:inline-flex;padding:2px;gap:2px;border-radius:10px;background:#0f172a;border:1px solid #334155}
+.rd-sg button{all:unset;cursor:pointer;height:28px;padding:0 9px;border-radius:8px;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#cbd5e1}
+.rd-sg button:hover{background:#1e293b}
+.rd-sg button[aria-pressed=true]{background:#334155;color:#fff;box-shadow:inset 0 -2px 0 var(--rc,#818cf8)}
+.rd-tab:focus-visible,.rd-chip:focus-visible,.rd-sg button:focus-visible,.rd-fav:focus-visible,.rd-sec h4 button:focus-visible{outline:2px solid #fbbf24;outline-offset:2px}
+.rd-sec{margin-bottom:14px}
+.rd-sec h4{margin:0 0 8px}
+.rd-sec h4 button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;box-sizing:border-box;padding:6px 10px;border-radius:10px;font-size:14px;font-weight:800;color:#f1f5f9;background:linear-gradient(90deg,color-mix(in srgb,var(--cc) 28%,transparent),transparent 70%);border-inline-start:3px solid var(--cc)}
+.rd-sec h4 button>i:first-child{color:color-mix(in srgb,var(--cc) 60%,#fff)}
+.rd-sec .rd-chev{margin-inline-start:auto;font-size:11px;opacity:.7;transition:transform .2s}
+.rd-sec h4 button[aria-expanded=false] .rd-chev{transform:rotate(90deg)}
+/* כוכב מועדפים */
+.rd-fav{all:unset;cursor:pointer;position:absolute;top:6px;inset-inline-end:6px;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;color:#cbd5e1;background:rgba(0,0,0,.35);opacity:.55;transition:opacity .15s,transform .15s;z-index:1}
+.rd-card:hover .rd-fav,.rd-card:focus-within .rd-fav,.rd-fav.on{opacity:1}
+.rd-fav:hover{transform:scale(1.15);color:#fbbf24}
+.rd-fav.on{color:#fbbf24;background:rgba(0,0,0,.5)}
+#rdPanel.ed .rd-fav{display:none}
+.rd-ctl .rd-nfav.on{color:#fbbf24;border-color:#b45309}
+/* תחנה שמושמעת רק באתר */
+.rd-logo{position:relative}
+.rd-web{position:absolute;bottom:2px;inset-inline-start:2px;width:16px;height:16px;border-radius:5px;background:#0f172a;color:#a5b4fc;font-size:8px;display:flex;align-items:center;justify-content:center}
+.rd-card.web{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 16%,#1e293b),#111827 75%)}
+.rd-tx{min-width:0}
+.rd-tx b,.rd-tx small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* סגנון: שורות */
+.rd-grid[data-look=list]{grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:6px}
+.rd-grid[data-look=list] .rd-card{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 10px;padding-inline-end:40px;border-radius:12px;text-align:start;min-height:52px;box-sizing:border-box}
+.rd-grid[data-look=list] .rd-card:hover{transform:none}
+.rd-grid[data-look=list] .rd-logo{width:38px;height:38px;margin:0;border-radius:10px;flex:none}
+.rd-grid[data-look=list] .rd-tx{flex:1}
+.rd-grid[data-look=list] .rd-tx b{font-size:13.5px}
+.rd-grid[data-look=list] .rd-tx small{display:inline;margin:0}
+.rd-grid[data-look=list] .rd-tx small:nth-of-type(2):not(:empty)::before{content:' · '}
+.rd-grid[data-look=list] .rd-fav{top:50%;transform:translateY(-50%);opacity:.8}
+.rd-grid[data-look=list] .rd-fav:hover{transform:translateY(-50%) scale(1.15)}
+.rd-grid[data-look=list] .rd-live{position:static;flex:none}
+.rd-grid[data-look=list] .rd-ops{width:100%;margin-top:4px;padding-top:6px;justify-content:flex-start}
+.rd-grid[data-look=list] .rd-add{min-height:52px;flex-direction:row}
+/* סגנון: אריחים */
+.rd-grid[data-look=tiles]{grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px}
+.rd-grid[data-look=tiles] .rd-card{padding:10px 6px 8px;border-radius:13px}
+.rd-grid[data-look=tiles] .rd-logo{width:44px;height:44px;border-radius:12px;margin-bottom:6px}
+.rd-grid[data-look=tiles] .rd-tx b{font-size:12px}
+.rd-grid[data-look=tiles] .rd-tx small:nth-of-type(2){display:none}
+.rd-grid[data-look=tiles] .rd-fav{width:22px;height:22px;font-size:11px;top:4px;inset-inline-end:4px}
+.rd-grid[data-look=tiles] .rd-add{min-height:110px}
+/* סגנון: סמלים בלבד */
+.rd-grid[data-look=logos]{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:8px}
+.rd-grid[data-look=logos] .rd-card{padding:8px 4px 6px;border-radius:14px;background:color-mix(in srgb,var(--c) 14%,#111827)}
+.rd-grid[data-look=logos] .rd-logo{width:48px;height:48px;border-radius:50%;margin:0 auto 4px}
+.rd-grid[data-look=logos] .rd-tx b{font-size:10.5px;font-weight:700;opacity:.9}
+.rd-grid[data-look=logos] .rd-tx small{display:none}
+.rd-grid[data-look=logos] .rd-fav{width:20px;height:20px;font-size:10px;top:2px;inset-inline-end:2px}
+.rd-grid[data-look=logos] .rd-live{top:4px;inset-inline-start:4px}
+.rd-grid[data-look=logos] .rd-add{min-height:90px;font-size:11px}
+.rd-grid[data-look=logos] .rd-ops{flex-wrap:wrap;gap:3px}
+.rd-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:34px 12px;text-align:center;color:#94a3b8;font-size:13px;border:1px dashed #334155;border-radius:14px}
+.rd-empty>i{font-size:28px;color:#fbbf24}
+.rd-empty b{color:#e2e8f0;font-size:15px}
+.rd-hint{margin-top:10px;font-size:11.5px;color:#94a3b8;display:flex;gap:6px;align-items:center}
+.rd-form select{font:inherit;font-size:13px;font-weight:400;padding:8px 10px;border-radius:9px;border:1px solid #334155;background:#0f172a;color:#f1f5f9}
+@media (max-width:640px){.rd-tbl,.rd-sg button span{display:none}.rd-sg button{padding:0 8px}.rd-grid[data-look=list]{grid-template-columns:1fr}.rd-srch{order:3;flex-basis:100%}}
 </style>
 <script id="radioJs">
 (function () {
@@ -24584,51 +24666,268 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const STW = n => 'https://playerservices.streamtheworld.com/api/livestream-redirect/' + n;
 const KAN = n => 'https://kanliveicy.media.kan.org.il/icy/' + n + '_mp3';
-/* תחנות ברירת מחדל. לכל תחנה כמה קישורי שידור – אם אחד לא עובד, עוברים אוטומטית לבא */
-const DEF = [
-  { id: 'glglz', n: 'גלגלצ', f: '91.8 FM', g: 'מוזיקה ישראלית ולהיטים', c: '#16a34a', d: 'glz.co.il', w: 'https://glz.co.il/גלגלצ', u: ['https://glzwizzlv.bynetcdn.com/glglz_mp3', 'https://glzicylv01.bynetcdn.com/glglz_mp3'] },
-  { id: 'glz', n: 'גלי צה"ל', f: 'גלצ', g: 'חדשות ואקטואליה', c: '#0f766e', d: 'glz.co.il', w: 'https://glz.co.il', u: ['https://glzwizzlv.bynetcdn.com/glz_mp3', 'https://glzicylv01.bynetcdn.com/glz_mp3'] },
-  { id: 'kan88', n: 'כאן 88', f: '88.0 FM', g: 'מוזיקה איכותית', c: '#7c3aed', d: 'kan.org.il', w: 'https://www.kan.org.il/live/', u: [KAN('kan88'), STW('KAN_88.mp3')] },
-  { id: 'kanbet', n: 'כאן ב', f: '95.5 FM', g: 'חדשות ואקטואליה', c: '#2563eb', d: 'kan.org.il', w: 'https://www.kan.org.il/live/', u: [KAN('kanbet'), STW('KAN_BET.mp3')] },
-  { id: 'kangimel', n: 'כאן גימל', f: '97.8 FM', g: 'מוזיקה ישראלית', c: '#db2777', d: 'kan.org.il', w: 'https://www.kan.org.il/live/', u: [KAN('kangimmel'), STW('KAN_GIMMEL.mp3')] },
-  { id: 'kantarbut', n: 'כאן תרבות', f: 'כאן', g: 'תרבות ושיחה', c: '#ea580c', d: 'kan.org.il', w: 'https://www.kan.org.il/live/', u: [KAN('kantarbut'), STW('KAN_TARBUT.mp3')] },
-  { id: 'kanmusic', n: 'כאן קול המוזיקה', f: 'כאן', g: 'מוזיקה קלאסית', c: '#9333ea', d: 'kan.org.il', w: 'https://www.kan.org.il/live/', u: [KAN('kankolhamusica'), STW('KAN_KOL_HAMUSICA.mp3')] },
-  { id: '103', n: '103FM', f: '103 FM', g: 'שיחה ואקטואליה', c: '#dc2626', d: '103.fm', w: 'https://103.fm', u: ['https://cdn.cybercdn.live/103FM/Live/icecast.audio', 'https://103fm.live.streamgates.net/103fm_live/1multix/icecast.audio'] },
-  { id: 'eco99', n: 'eco99fm', f: '99 FM', g: 'להיטים', c: '#65a30d', d: 'eco99fm.co.il', w: 'https://eco99fm.maariv.co.il', u: ['https://99.livecdn.biz/99fm_aac', 'https://99.livecdn.biz/99fm', 'https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio'] },
-  { id: '100fm', n: '100FM רדיוס', f: '100 FM', g: 'להיטים ופופ', c: '#0284c7', d: '100fm.co.il', w: 'https://100fm.co.il', u: ['https://cdn.cybercdn.live/Radios_100FM/Audio/icecast.audio', 'https://cdn.cybercdn.live/Radios_100FM/Live/icecast.audio'] },
-  { id: '102', n: '102FM תל אביב', f: '102 FM', g: 'מוזיקה ושיחה', c: '#0891b2', d: '102fm.co.il', w: 'https://102fm.co.il', u: ['https://102.livecdn.biz/102fm_mp3', 'https://102.livecdn.biz/102fm_aac'] },
-  { id: 'jerusalem', n: 'רדיו ירושלים', f: '101 FM', g: 'אזורי – ירושלים', c: '#a16207', d: 'jerusalemnet.co.il', w: 'https://www.jerusalemnet.co.il/', u: ['https://radio.streamgates.net/stream/101fm', 'http://server1.live1.co.il:8004/jrs101fm'] },
-  { id: 'haifa', n: 'רדיו חיפה', f: '107.5 FM', g: 'אזורי – צפון', c: '#1d4ed8', d: '1075.fm', w: 'https://www.1075.fm', u: ['https://1075.livecdn.biz/radiohaifa', 'http://1075.livecdn.biz/radiohaifa', 'https://1075.livecdn.biz/radiohaifa_aac'] },
-  { id: 'darom', n: 'רדיו דרום', f: '97 FM', g: 'אזורי – דרום', c: '#c2410c', d: 'radiodarom.co.il', w: 'https://www.radiodarom.co.il', u: ['https://cdn.cybercdn.live/Darom_97FM/Live/icecast.audio', 'https://cdn.cybercdn.live/Darom_96FM/Live/icecast.audio', 'https://audio-darom.ecast.co.il/darom97'] },
-  { id: 'darom1015', n: 'רדיו דרום 101.5', f: '101.5 FM', g: 'אזורי – דרום', c: '#e11d48', d: 'radiodarom.co.il', w: 'https://1015.radiodarom.co.il/', u: ['https://cdn.cybercdn.live/Darom_1015FM/Live/icecast.audio', 'http://audio-darom.ecast.co.il/darom101'] },
-  { id: 'kolchai', n: 'קול חי', f: '93 FM', g: 'מוזיקה יהודית', c: '#b45309', d: 'kcm.fm', w: 'https://www.kcm.fm', u: ['https://live.kcm.fm/live-new', 'https://live.kcm.fm/kcm'] },
-  { id: 'kolbarama', n: 'קול ברמה', f: 'רדיו', g: 'מוזיקה יהודית ושיחה', c: '#4338ca', d: 'kol-barama.co.il', w: 'https://www.kol-barama.co.il', u: ['https://cdn.cybercdn.live/Kol_Barama/Live_Audio/icecast.audio'] }
+/* קטגוריות ותחנות – לפי הסדר באתר radio.2net.co.il */
+const CATS = [
+  ['il', 'תחנות רדיו', 'fa-tower-broadcast', '#2563eb'],
+  ['net', 'רדיו אינטרנטי', 'fa-wifi', '#0891b2'],
+  ['mz', 'רדיו מזרחית', 'fa-drum', '#db2777'],
+  ['sty', 'סגנונות שונים', 'fa-guitar', '#7c3aed'],
+  ['rel', 'רדיו דתי', 'fa-book-open', '#b45309'],
+  ['jazz', "ג'אז", 'fa-record-vinyl', '#0f766e'],
+  ['gr', 'מוזיקה יוונית', 'fa-landmark', '#1d4ed8'],
+  ['ivri', 'עברי ונוסטלגיה', 'fa-star-of-david', '#16a34a'],
+  ['cls', 'מוסיקה קלאסית', 'fa-music', '#9333ea'],
+  ['wld', 'תחנות רדיו מהעולם', 'fa-earth-europe', '#ea580c'],
+  ['wnet', 'רדיו אינטרנט מהעולם', 'fa-globe', '#64748b']
 ];
+const IC = n => 'https://radio.media.2net.co.il/storage/item_icons/' + n;
+/* [id, שם, תדר/תיאור, קטגוריה, אתר, סמל (מספר/קובץ או ריק), קישורי שידור (ריק = האזנה באתר בלבד)] */
+const RAW = [
+  ['glglz', 'גלגלצ', '91.8 FM', 'il', 'https://glz.co.il/גלגלצ', '27.png', ['https://glzwizzlv.bynetcdn.com/glglz_mp3', 'https://glzicylv01.bynetcdn.com/glglz_mp3']],
+  ['glz', 'גלי צה"ל', 'גלצ · חדשות ואקטואליה', 'il', 'https://glz.co.il', '28.png', ['https://glzwizzlv.bynetcdn.com/glz_mp3', 'https://glzicylv01.bynetcdn.com/glz_mp3']],
+  ['kantarbut', 'כאן תרבות', 'רשת א', 'il', 'https://www.kan.org.il/live/', '29.png', [KAN('kantarbut'), STW('KAN_TARBUT.mp3')]],
+  ['kanbet', 'כאן ב', 'רשת ב · 95.5 FM', 'il', 'https://www.kan.org.il/live/', '30.png', [KAN('kanbet'), STW('KAN_BET.mp3')]],
+  ['kangimel', 'כאן גימל', 'רשת ג · 97.8 FM', 'il', 'https://www.kan.org.il/live/', '31.png', [KAN('kangimmel'), STW('KAN_GIMMEL.mp3')]],
+  ['kan88', 'כאן 88', '88.0 FM', 'il', 'https://www.kan.org.il/live/', '32.png', [KAN('kan88'), STW('KAN_88.mp3')]],
+  ['90fm', '90FM אמצע הדרך', '90 FM', 'il', 'https://www.90fm.co.il/', '33.png', ['https://cdn.cybercdn.live/Emtza_Haderech/Live_Audio/icecast.audio']],
+  ['91fm', '91FM לב המדינה', '91 FM', 'il', 'https://www.91fm.co.il/', '34.png', ['https://cdn.cybercdn.live/Lev_Hamedina/Audio/icecast.audio']],
+  ['94fm', '94FM גלי ישראל', '94 FM', 'il', 'https://www.gly.co.il/', '57.png', ['https://cdn.cybercdn.live/Galei_Israel/Live/icecast.audio']],
+  ['96fm', '96FM קול רגע', '96 FM', 'il', 'https://www.96fm.co.il/', '35.png', ['https://cdn.cybercdn.live/Kol_Rega/Live_Audio/icecast.audio']],
+  ['darom', '97FM רדיו דרום', '97 FM', 'il', 'https://www.radiodarom.co.il', '36.png', ['https://cdn.cybercdn.live/Darom_97FM/Live/icecast.audio', 'https://cdn.cybercdn.live/Darom_96FM/Live/icecast.audio', 'https://audio-darom.ecast.co.il/darom97']],
+  ['eco99', 'eco99fm', '99 FM', 'il', 'https://eco99fm.maariv.co.il', '37.png', ['https://99.livecdn.biz/99fm_aac', 'https://99.livecdn.biz/99fm', 'https://eco01.livecdn.biz/ecolive/99fm_aac/icecast.audio']],
+  ['995', '99.5FM חם אש', '99.5 FM', 'il', 'https://995.co.il/', '38.png', ['https://995.livecdn.biz/995fm']],
+  ['100fm', '100FM רדיוס', '100 FM', 'il', 'https://100fm.co.il', '39.png', ['https://cdn.cybercdn.live/Radios_100FM/Audio/icecast.audio', 'https://cdn.cybercdn.live/Radios_100FM/Live/icecast.audio']],
+  ['jerusalem', '101FM ירושלים', '101 FM', 'il', 'https://www.jerusalemnet.co.il/', '40.png', ['https://radio.streamgates.net/stream/101fm', 'http://server1.live1.co.il:8004/jrs101fm']],
+  ['darom1015', '101.5FM רדיו דרום', '101.5 FM', 'il', 'https://1015.radiodarom.co.il/', '41.png', ['https://cdn.cybercdn.live/Darom_1015FM/Live/icecast.audio', 'http://audio-darom.ecast.co.il/darom101']],
+  ['102', '102FM תל אביב', '102 FM', 'il', 'https://102fm.co.il', '42.png', ['https://102.livecdn.biz/102fm_mp3', 'https://102.livecdn.biz/102fm_aac']],
+  ['102eilat', '102FM הים האדום', '102 FM · אילת', 'il', 'https://www.fm102.co.il/', '43.png', []],
+  ['103', '103FM', '103 FM', 'il', 'https://103fm.maariv.co.il', '44.png', ['https://cdn.cybercdn.live/103FM/Live/icecast.audio', 'https://103fm.live.streamgates.net/103fm_live/1multix/icecast.audio']],
+  ['1036kh', '103.6FM קול השפלה', '103.6 FM', 'il', 'https://www.1036kh.com/', '45.png', ['https://radio.streamgates.net/stream/1036kh']],
+  ['openu', '103.6FM רדיו הפתוחה', '103.6 FM', 'il', 'https://academic.openu.ac.il/sociology/radio/pages/default.aspx', '47.png', ['https://radio.streamgates.net/stream/openu']],
+  ['1036rh', '103.6FM רמת השרון', '103.6 FM', 'il', 'http://1036fm.co.il/', '303.png', ['https://radio.streamgates.net/stream/1036']],
+  ['1045', '104.5FM רדיו צפון', '104.5 FM', 'il', 'https://1045fm.maariv.co.il/', '46.png', ['https://cdn.cybercdn.live/Tzafon_NonStop/Live_Audio/icecast.audio']],
+  ['1053', '105.3 קול הגליל', '105.3 FM', 'il', 'https://www.1053fm.co/', '48.png', ['https://radio.streamgates.net/stream/galil']],
+  ['kinneret', '106FM קול הכנרת', '106 FM', 'il', 'https://www.kinneret.ac.il/', '53.png', []],
+  ['oranim', '106FM אורנים', '106 FM', 'il', 'https://www.oranim.ac.il/', '54.png', ['https://radio.streamgates.net/stream/oranim']],
+  ['kesem', '106FM רדיו קסם', '106 FM', 'il', 'https://www.hit.ac.il/sites/kesem106FM', '', ['https://cdn.streamgates.net/Kessem_Radio/live/icecast.audio']],
+  ['1062', '106.2FM הבינתחומי', '106.2 FM', 'il', 'https://1062fm.co.il/', '55.png', ['https://1062onair.runi.ac.il/idc123.mp3']],
+  ['kolhanegev', '106.4FM קול הנגב', '106.4 FM', 'il', 'https://kolhanegev.sapir.ac.il/', '56.png', ['https://stream1.sapir.ac.il:5443/LiveApp/streams/radioStream.m3u8']],
+  ['haifa', '107.5FM רדיו חיפה', '107.5 FM', 'il', 'https://www.1075.fm', '58.png', ['https://1075.livecdn.biz/radiohaifa', 'https://1075.livecdn.biz/radiohaifa_aac']],
+  ['kanmusic', 'כאן קול המוסיקה', 'כאן · מוזיקה קלאסית', 'il', 'https://www.kan.org.il/live/', '59', [KAN('kankolhamusica'), STW('KAN_KOL_HAMUSICA.mp3')]],
+  ['891', '89.1FM פריוויה', '89.1 FM', 'il', 'https://www.891fm.co.il/', '60.png', ['https://cdn.cybercdn.live/Pervoia/Audio/icecast.audio']],
+  ['reka', 'כאן רקע', 'רוסית ושפות', 'il', 'https://www.kan.org.il/content/kan/kan-reka/', '61.png', [STW('KAN_REKA.mp3')]],
+  ['ashams', '98.1FM רדיו אשמס', '98.1 FM · ערבית', 'il', 'https://www.ashams.com/', '62.png', ['https://cdna.streamgates.net/Ashams/Live/icecast.audio']],
+  ['makan', 'מכאן', 'רשת ד · ערבית', 'il', 'https://www.makan.org.il/', '63.png', [STW('RADIO_MAKAN.mp3')]],
+
+  ['radiomania', 'רדיו מאניה', '', 'net', 'http://www.radio-mania.co.il/', '250.png', ['https://cast.ereznet.co.il/radio/8030/radio.mp3']],
+  ['up2dance', 'Up2Dance', '', 'net', 'https://up2dance.com/', '347.png', ['https://icecast.live/proxy/up2dance/up2dance']],
+  ['metsiot', 'רדיו מציאות', '', 'net', 'https://metsiot.com/', '', ['https://carina.streamerr.co/stream/metsiot1']],
+  ['yezreel', 'קול יזרעאל', '', 'net', 'http://live1.co.il/yezreel/', '51.png', []],
+  ['kolcal', 'קול קליפורניה', '', 'net', 'https://listen.samcloud.com/w/81449/Kol-California', '256.png', ['https://15113.live.streamtheworld.com/SAM02AAC155.mp3']],
+  ['musikif', 'מוסיכיף 69FM', '', 'net', 'https://www.radio69fm.com/', '246.png', ['https://a2.asurahosting.com:6290/radio.mp3']],
+  ['kzradio', 'רדיו הקצה', '', 'net', 'https://www.kzradio.net/', '240.png', ['http://kzradio.mediacast.co.il/kzradio_live/kzradio/icecast.audio']],
+  ['teder', 'TEDER.FM', '', 'net', 'https://www.teder.fm', '293.png', []],
+  ['hevrati', 'הרדיו החברתי', '', 'net', 'http://radiohevrati.co.il', '271.png', ['https://live.ecast.co.il/stream/hevrati']],
+  ['sol', 'רדיו סול', '', 'net', 'http://www.radiosol.co.il/', '226.png', ['https://cdna.streamgates.net/RadioSol/LiveVideo/playlist.m3u8']],
+  ['sahar', 'רדיו סהר', '', 'net', 'https://radiosahar.co.il/', '344.png', ['https://live.ecast.co.il/stream/sahar']],
+  ['69fm', '69FM', '', 'net', 'https://www.69fm.co.il/', '429.png', ['https://live.ecast.co.il/stream/69fm']],
+  ['beat', 'רדיו ביט', '', 'net', 'http://play.radio-beat.com/', '228.png', ['http://live.radio-beat.com/stream1']],
+  ['niceman', 'רדיו אלי ניסמן', '', 'net', 'https://niceman087.wixsite.com/nicemanradio/', '435.png', ['https://listen6.myradio24.com/25715']],
+  ['efilog', 'רדיו אפי לוג', '', 'net', 'https://radio-efi-log.co.il/', '410.png', ['https://liveradio.co.il/radioefilog/;']],
+  ['bardugo', 'ברדוגו לייב', '', 'net', 'https://bardugogroup-live.co.il/', '', ['https://securestreams.autopo.st:2572/;&type=mp3']],
+  ['lahit', 'רדיו להיט', '', 'net', 'https://radiolhait.mystrikingly.com/', '', ['https://liveradio.co.il:8828/;']],
+  ['golan', 'ארץ הגולן', '', 'net', 'https://www.golanradio.com/', '341.png', ['https://radio.streamgates.net/stream/eretzgolan']],
+  ['krayot', 'רדיו קריות', '', 'net', 'https://krayot-fm.co.il/', '391.jpg', ['https://liveradio.co.il:7010/;']],
+  ['carmel', 'רדיו כרמל الكرمل', '', 'net', 'https://www.carmel-fm.co.il/', '425.png', ['https://liveradio.co.il:1060/waelhalabi/1/web']],
+  ['modiin', 'רדיו מודיעין', '', 'net', 'https://www.radiomodiin.co.il/', '395.png', []],
+  ['eol', 'מהות החיים', '', 'net', 'http://www.eol.co.il/', '241.png', ['https://eol-live.cdnwiz.com/eol/eolsite/icecast.audio']],
+  ['hitsil', 'רדיו Hits IL', '', 'net', 'https://hitsil.com/', '385.png', ['https://icecast.live/proxy/livegreece/hitsil']],
+  ['kolhalev', 'קול הלב', '', 'net', 'http://www.kolhalev.com', '238.png', ['https://us1.streamingpulse.com/ssl/KolHalev']],
+  ['azori', 'רדיו אזורי', '', 'net', 'https://www.radio-azori.co.il/', '431.png', ['https://live.ecast.co.il/stream/69fm/azori']],
+  ['knesset', 'ערוץ הכנסת', '', 'net', 'https://main.knesset.gov.il/news/broadcast/pages/default.aspx?pos=tv', '', ['https://knesetn.gostreaming.tv/Knesset/tracks-v1a1/mono.ts.m3u8']],
+  ['i24', 'רדיו i24 חדשות', '', 'net', 'https://www.i24news.tv/he/live-radio', '', []],
+  ['sport5', 'רדיו ספורט 5', '', 'net', 'https://radio.sport5.co.il/', '245.png', ['https://radio.sport5.co.il/6b46b3b9-8623-4f5e-b227-cff0a0b33a64']],
+
+  ['nushmim', 'רדיו נושמים מזרחית', '', 'mz', 'https://mizrahit.fm/', '207.png', ['https://rs.mizrahit.fm:7777/;']],
+  ['diki', 'רדיו שירי דיכאון', '', 'mz', 'https://diki-mizrahit.co.il/', '', []],
+  ['glzmed', 'גלגלצ מזרחית', '', 'mz', 'https://glz.co.il/גלגלצ', '386.png', ['https://glzwizzlv.bynetcdn.com/glglz_med_mp3']],
+  ['kolarim', 'רדיו קול ערים', '', 'mz', 'https://kol-arim.co.il/', '406.png', ['https://radio.kolnesher.co.il:7777/;']],
+  ['brizer', 'רדיו בריזר', '', 'mz', 'https://radio-brizer.co.il/', '215.jpg', ['https://sweb.co.il:8004/listen.mp3']],
+  ['menta', 'רדיו מנטה', '', 'mz', 'https://menta-fm.co.il/', '', ['https://menta-fm.co.il/radio/;']],
+  ['hatahana', '101.5 התחנה', '', 'mz', 'https://www.hatahana.co.il/', '333.png', ['https://cdn.cybercdn.live/Hatahana_1015/Live_Audio/icecast.audio']],
+  ['ketzev', 'רדיו קצב מזרחית', '', 'mz', 'https://ketzev-mizrahit.co.il/', '', ['https://liveradio.co.il:9040/;']],
+  ['kolhamerkaz', 'רדיו קול המרכז', '', 'mz', 'https://radiokolhamerkaz.co.il/', '251.png', ['https://liveradio.co.il:9070/;']],
+  ['live1', 'רדיו אונליין live1', '', 'mz', 'http://www.live1.co.il/', '224.png', ['https://radio.streamgates.net/stream/tiberias/;']],
+  ['ketzevyam', 'רדיו קצב ים תיכוני', '', 'mz', 'https://ketzev-yamtichoni.co.il/', '213.png', ['https://liveradio.co.il:1040/;']],
+  ['radio5', 'רדיו 5', '', 'mz', 'https://radio5.co.il/', '211.png', ['https://liveradio.co.il:8070/;']],
+  ['neto', 'רדיו נטו', '', 'mz', 'http://radio-idan.co.il/', '216.png', ['https://live.ecast.co.il/stream/radioneto1']],
+  ['one', 'רדיו one', '', 'mz', 'https://radio-one.co.il/', '210.png', ['https://sweb.co.il:2020/stream/radio-one/stream']],
+  ['hamizrah', 'רדיו המזרח', '', 'mz', 'https://radiohamizrah.co.il/', '209.png', ['https://liveradio.co.il:9089/;']],
+  ['martit', 'רדיו מרטיט בלב', '', 'mz', 'https://radio-martit-m-b.co.il/', '258.png', ['https://liveradio.co.il:9030/;']],
+  ['kahollavan', 'רדיו כחול לבן', '', 'mz', 'https://www.radiokahollavan.co.il/', '343.png', ['https://ams-pioneer02.dedicateware.com/live']],
+  ['themizrahit', 'המזרחית', '', 'mz', 'https://mizrahit.live/', '', ['https://live.ecast.co.il/stream/mizrahit']],
+  ['holmim', 'רדיו חולמים', '', 'mz', 'https://www.holmimmizrahit.co.il/', '252.png', ['https://liveradio.co.il:9070/;']],
+  ['taxi', 'רדיו טקסי', '', 'mz', '', '430.png', ['https://liveradio.co.il:8090/;']],
+  ['levhayam', 'רדיו לב הים התיכון', '', 'mz', 'https://radiolevhayamhatichon.mystrikingly.com/', '', ['https://s1.free-shoutcast.com/stream/18256']],
+  ['khz', 'רדיו קול הצפון', '', 'mz', 'https://radio.ecast.co.il/radio-khz/', '424.png', ['https://live.ecast.co.il/stream/khz']],
+  ['mizorig', 'מזרחית אורגינל', '', 'mz', 'https://mizrahitorginalblog.blogspot.com/', '334.png', ['https://sweb.co.il:8000/;']],
+  ['levhaeir', 'רדיו לב העיר', '', 'mz', 'https://lev-haeir.blogspot.com/', '308.png', ['https://liveradio.co.il:7050/;']],
+  ['hadash', 'רדיו חדש על הגל', '', 'mz', 'https://radio-martit-m-b.co.il/', '', ['https://liveradio.co.il:8020/;']],
+  ['middleeast', 'רדיו אהבה בים התיכון', '', 'mz', 'https://radio-middleeast.blogspot.com/', '437.png', ['https://liveradio.co.il:9070/;']],
+  ['holmimyam', 'רדיו חולמים ים תיכוני', '', 'mz', '', '', ['https://liveradio.co.il:8110/;']],
+  ['marocco', 'רדיו מרוקו', '', 'mz', '', '', ['https://usa16.fastcast4u.com/proxy/radiomarocco?mp=/1']],
+  ['radionet', 'רדיו נט', '', 'mz', 'https://radio-net.co.il/', '', ['http://liveradio.co.il:9910/;']],
+  ['mizyashan', 'רדיו מזרח ישן', '', 'mz', 'https://mizrah-yashan.co.il/', '', ['https://cast5.asurahosting.com/proxy/idan/stream']],
+
+  ['alllove', 'רדיו נושמים אהבה', '', 'sty', 'https://alllove.co.il/', '', []],
+  ['radiolove', 'רדיו שירי אהבה', '', 'sty', 'https://radiolove.co.il/', '254.png', ['https://liveradio.co.il/radiolove']],
+  ['salsa', 'רדיו סלסה תל אביב', '', 'sty', 'https://salsa-telaviv.co.il/', '422.png', ['https://liveradio.co.il/salsa']],
+  ['glzcalm', 'גלגלצ רגוע', '', 'sty', 'https://glz.co.il/גלגלצ', '390.png', ['https://glzwizzlv.bynetcdn.com/glglz_sofshavua_mp3']],
+  ['glz80', 'גלגלצ 70 80 90', '', 'sty', 'https://glz.co.il/גלגלצ', '388.png', ['https://glzwizzlv.bynetcdn.com/glglz_alt_mp3']],
+  ['glzpop', 'גלגלצ פופ', '', 'sty', 'https://glz.co.il/גלגלצ', '389.png', ['https://glzwizzlv.bynetcdn.com/glglz_hits_mp3']],
+  ['glzrock', 'גלגלצ רוק', '', 'sty', 'https://glz.co.il/גלגלצ', '387.png', ['https://glzwizzlv.bynetcdn.com/glglz_rock_mp3']],
+  ['jblues', 'בלוז Joint Blues', '', 'sty', 'https://www.jointil.com/joint-radio-blues/', '290.png', ['https://jointil.com/stream-blues']],
+  ['jreggae', 'רגאיי Joint Radio', '', 'sty', 'https://www.jointil.com/joint-radio-reggae/', '289.png', ['https://jointil.com/stream-reggae']],
+  ['jbeat', 'טראנס Joint Beat', '', 'sty', 'https://www.jointil.com/joint-radio-beat/', '260.png', ['https://jointil.com/stream-beat']],
+  ['ahfm', 'טראנס AH.FM', '', 'sty', 'https://ah.fm/', '182.png', ['https://fr.ah.fm/live']],
+  ['raute', 'טראנס RauteMusik', '', 'sty', 'https://tunein.com/radio/RauteMusik-TRANCE-s161194/', '181.png', []],
+  ['psyradio', 'טראנס psyradio', '', 'sty', 'http://psyradio.fm/', '405.png', ['http://host.psyradio.fm:8010/;listen.mp3']],
+  ['radioplus', 'רדיו פלוס 70 80 90', '', 'sty', 'https://www.radioplus.co.il/', '259.png', ['http://s3.yesstreaming.net:7049/;stream.mp3']],
+  ['ehf', 'EHF שנות ה-80', '', 'sty', 'http://www.easyhitsflorida.com', '184.png', []],
+  ['s90', 'שנות ה-90', '', 'sty', 'https://tunein.com/radio/Stream-90s-c100000946/', '187.png', []],
+  ['s80', 'שנות ה-80', '', 'sty', 'https://tunein.com/radio/Amazing-80s-s202322/', '185.png', []],
+  ['newwave', 'ה-80 גל חדש', '', 'sty', 'https://tunein.com/radio/Radio-180-New-Wave-80s-Classics-s266264/', '350.png', []],
+  ['chillout', "צ'יל אאוט", '', 'sty', 'https://www.radiotunes.com/chillout', '199.png', []],
+  ['rock80', 'רוק שנות ה-80', '', 'sty', 'https://www.radiotunes.com/80srock', '198.png', []],
+  ['hits90', 'להיטי שנות ה-90', '', 'sty', 'https://www.radiotunes.com/hit90s', '197.png', []],
+  ['idobi', 'רוק אלטרנטיבי', 'idobi', 'sty', 'https://idobi.com/radio/live/', '190.png', ['https://idobiradio.idobi.com/']],
+
+  ['kolbarama', 'קול ברמה', '', 'rel', 'https://www.kol-barama.co.il', '168.png', ['https://cdn.cybercdn.live/Kol_Barama/Live_Audio/icecast.audio']],
+  ['kolplay', 'קול פליי', '', 'rel', 'https://kol-play.co.il/', '352.png', ['https://cdn.cybercdn.live/Kol_Barama/Music/icecast.audio']],
+  ['kolchai', 'רדיו קול חי', '93 FM', 'rel', 'https://www.kcm.fm', '', ['https://live.kcm.fm/live-new', 'https://live.kcm.fm/kcm']],
+  ['kolchaimusic', 'קול חי מיוזיק', '', 'rel', 'https://www.kcm.fm', '', ['https://live.kcm.fm/livemusic']],
+  ['moreshet', 'כאן מורשת', '', 'rel', 'https://www.kan.org.il/content/kan/kan-moreshet/', '170.png', [STW('KAN_MORESHET.mp3')]],
+  ['toker', 'הרדיו של מנחם טוקר', '', 'rel', 'https://www.toker.fm/', '165.png', ['https://broadcast.adpronet.com/radio/6060/radio.mp3']],
+  ['r2000', 'ערוץ 2000', '', 'rel', 'https://www.tv2000.co.il/', '174.png', ['https://cdn.cybercdn.live/Radio2000/MP3/icecast.audio']],
+  ['shabazi', 'רדיו שבזי', '', 'rel', 'https://www.facebook.com/groups/155290938228329/', '171.png', ['https://stream-175.zeno.fm/fdvcya6ewqruv']],
+  ['breslev', 'ברסלב כרמיאל', '', 'rel', 'https://breslevcarmiel.com/radio', '176.png', []],
+  ['levisrael', 'רדיו לב ישראל', '', 'rel', 'http://www.anafeam.co.il/', '329.png', ['http://edge.mixlr.com/channel/fldua']],
+  ['kolhaemet', 'רדיו כל האמת', '', 'rel', 'https://www.kolhaemet.co.il/', '', ['https://stream.kolhaemet.co.il/live']],
+  ['malchutpe', 'מלכות פה', '', 'rel', 'https://malchutpe.com/', '253.png', ['https://streams.radio.co/sb47021c06/listen']],
+  ['kavhalacha', 'רדיו קו ההלכה', '', 'rel', 'https://kavhalacha.co.il/', '', ['https://broadcast.adpronet.com/radio/8050/radio.mp3']],
+  ['mevaser', 'מבשר טוב 770', '', 'rel', 'https://www.770tv.org/', '179.png', ['https://liveradio.co.il/chasidi']],
+  ['jms', 'JewishMusic', '', 'rel', 'https://jewishmusicstream.com/', '357.png', ['https://stream.jewishmusicstream.com:8000/stream']],
+  ['jmfm', 'JewishMusic.fm', '', 'rel', 'https://jewishmusic.fm/', '178.png', []],
+  ['hngn', 'היכל הנגינה', '', 'rel', 'https://www.hngn.co.il/', '', []],
+  ['arutz7', 'ערוץ 7 מוסיקה', '', 'rel', 'https://www.inn.co.il/Radio/', '169.png', []],
+  ['chabad', 'ניגוני חב"ד', '', 'rel', 'https://he.chabad.org/library/article_cdo/aid/527638', '360.png', []],
+
+  ['abacusjazz', "ג'אז Abacus", '', 'jazz', 'https://www.abacus.fm/smooth-jazz', '', ['https://fast.citrus3.com:2020/stream/marbellasmoothjazz']],
+  ['jazz24', "ג'אז24", '', 'jazz', 'https://www.jazz24.org/', '201.png', []],
+  ['acidjazz', "אסיד ג'אז", '', 'jazz', 'http://www.acid-jazz-radio.de/', '306.png', ['http://acidjazz.stream.laut.fm/acidjazz']],
+  ['jdv', "ג'אז Jazz de Ville", '', 'jazz', 'https://www.jazzdeville.com/', '202.png', ['https://onair22.xdevel.com/proxy/xautocloud_kkyb_420?mp=/stream']],
+  ['jdvgroove', 'גרוב Jazz de Ville', '', 'jazz', 'https://www.jazzdeville.com/', '295.png', ['https://onair22.xdevel.com/proxy/xautocloud_1kha_423?mp=/stream']],
+  ['jdvdance', 'דאנס Jazz de Ville', '', 'jazz', 'https://www.jazzdeville.com/', '296.png', ['https://onair22.xdevel.com/proxy/xautocloud_6cqz_422?mp=/stream']],
+  ['jdvchill', "צ'יל Jazz de Ville", '', 'jazz', 'https://www.jazzdeville.com/', '297.png', ['https://onair22.xdevel.com/proxy/xautocloud_td3e_421?mp=/stream']],
+  ['jazzradio', 'JazzRadio', '', 'jazz', 'https://www.jazzradio.com', '203.png', []],
+  ['bigblue', 'Big Blue Swing', '', 'jazz', 'https://web.bigblueswing.com/', '200.png', []],
+
+  ['angelika', "רדיו אנג'ליקה", '', 'gr', 'https://radioangelika.com/', '365.png', ['https://radioangelika.com/stream']],
+  ['dante', 'רדיו דנטה', '', 'gr', 'https://radio-dante.mozello.co.il/', '', ['https://hoth.alonhosting.com/8282']],
+  ['kahulyavan', 'כחול יוון', '', 'gr', 'https://leylotyavan.co.il/', '219.png', ['https://icecast.live/proxy/livegreece/livegreece_aac']],
+  ['yasoo', 'רדיו יאסו', '', 'gr', 'https://radio-yasoo.com/', '222.png', []],
+  ['dvash', 'רדיו דבש יווני', '', 'gr', 'http://www.2all.co.il/web/Sites/greekmusic/', '364.png', ['https://liveradio.co.il:9060/stream']],
+  ['derti', 'רדיו Derti', '', 'gr', 'https://www.derti1077.gr/', '392.png', ['https://i5.streams.ovh:2200/ssl/web101?mp=/stream']],
+  ['sfera', 'רדיו ספרה יוונית', '', 'gr', 'https://sfera.com.cy/live/', '', ['https://securestreams3.autopo.st:1417/sfera']],
+
+  ['ivri6', 'עברי שש', '', 'ivri', 'https://ivri6.net/', '248.png', ['https://streaming.radio.co/sa06221901/listen']],
+  ['galivri', 'גלגלצ "גל עברי"', '', 'ivri', 'https://glz.co.il/גלגלצ', '', ['https://glzwizzlv.bynetcdn.com/glglz_classicil_mp3']],
+  ['nostalgia963', 'רדיוס נוסטלגיה', '', 'ivri', 'https://www.963fm.co.il/', '', ['https://cdna.streamgates.net/radios-audio/Nostalgia_963fm/icecast.audio']],
+  ['rokdim', 'רדיו הרוקדים – ריקודי עם', '', 'ivri', 'http://radio.harokdim.org/', '407.png', ['https://live.ecast.co.il/stream/rokdim/;']],
+  ['eretzyashan', 'משירי ארץ ישראל הישנה', 'פלייליסט ביוטיוב', 'ivri', 'https://www.youtube.com/playlist?list=PL7E6B2C24E01C83F9', '85.png', []],
+  ['nostalgiail', 'נוסטלגיה ישראלית', '', 'ivri', '', '191.png', ['http://194.213.4.197:8000/;stream/1']],
+  ['zemereshet', 'זמרשת', '', 'ivri', 'https://www.zemereshet.co.il/', '82.png', []],
+  ['piyut', 'הזמנה לפיוט', '', 'ivri', 'https://www.nli.org.il/he/discover/music/jewish-music/piyut', '83.png', []],
+
+  ['wqxr', 'קלאסית, WQXR', '', 'cls', 'https://www.wqxr.org/', '194.png', ['https://stream.wqxr.org/wqxr-web']],
+  ['kingfm', 'קלאסית, King FM', '', 'cls', 'https://classicalking.org/listen', '196.png', ['https://classicalking.streamguys1.com/king-fm-aac-128k']],
+  ['abacuscls', 'קלאסית, Abacus', '', 'cls', 'https://www.abacus.fm/abacus-beautiful', '193.png', ['https://s2.netradiostation.com/proxy/beautiful?mp=/stream']],
+  ['classicfm', 'קלאסית, Classic FM', '', 'cls', 'https://www.globalplayer.com/live/classicfm/uk/', '', ['https://media-ssl.musicradio.com/ClassicFM']],
+  ['clsamerica', 'קלאסית, אמריקה', '', 'cls', 'https://www.3wk.com/player/playertc.php', '195.png', []],
+
+  ['fip', 'FIP Rock', '', 'wld', 'https://www.radiofrance.fr/fip', '159.png', ['https://icecast.radiofrance.fr/fiprock-midfi.mp3']],
+  ['deegay', 'DeeGay', '', 'wld', 'https://www.deegay.fm/', '262.png', ['https://stream.deegay.fm/deegay1.mp3']],
+  ['megaexitos', 'Los Megaexitos', '', 'wld', 'https://losmegaexitos.es/', '161.png', ['https://losmegaexitos.radioca.st/lms']],
+  ['abclounge', 'ABC Lounge', '', 'wld', 'http://www.abc-lounge.com/', '162.png', ['https://str3.openstream.co/1332']],
+  ['hot108', 'Hot 108 JAMZ', '', 'wld', 'https://hot108.com/', '164.png', []],
+
+  ['jango', 'Jango', '', 'wnet', 'https://www.jango.com/', '147.png', []],
+  ['rockradio', 'RockRadio', '', 'wnet', 'https://www.rockradio.com/', '298.png', []],
+  ['internetradio', 'InternetRadio', '', 'wnet', 'https://www.internet-radio.com/', '152.png', []],
+  ['accuradio', 'AccuRadio', '', 'wnet', 'https://www.accuradio.com/', '155.png', []],
+  ['tunein', 'TuneIn', '', 'wnet', 'https://tunein.com/explorer/', '157.png', []],
+  ['live365', 'Live365', '', 'wnet', 'http://www.live365.com', '158.png', []],
+  ['radionetcom', 'Radio.net', '', 'wnet', 'https://www.radio.net/', '291.png', []]
+];
+const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+const CAT = {}; CATS.forEach(([id, n, ic, c], i) => { CAT[id] = { id, n, ic, c, i }; });
+CAT.mine = { id: 'mine', n: 'תחנות שהוספתי', ic: 'fa-user-pen', c: '#6366f1', i: 99 };
+const catOf = s => CAT[s.cat] || CAT.mine;
+const PAL = ['#2563eb', '#16a34a', '#db2777', '#7c3aed', '#ea580c', '#0891b2', '#dc2626', '#65a30d', '#b45309', '#0f766e', '#9333ea', '#c2410c', '#0284c7', '#e11d48', '#4338ca', '#a16207'];
+const hcol = id => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return PAL[h % PAL.length]; };
+/* כתובת http בדף מאובטח נחסמת לעיתים – מנסים קודם את גרסת ה-https שלה */
+const withHttps = L => { const o = []; L.forEach(u => { if (/^http:\/\//i.test(u)) { const s = 'https://' + u.slice(7); if (!L.includes(s) && !o.includes(s)) o.push(s); } if (!o.includes(u)) o.push(u); }); return o; };
+/* תחנות ברירת מחדל. לכל תחנה כמה קישורי שידור – אם אחד לא עובד, עוברים אוטומטית לבא. תחנה בלי קישור נפתחת באתר שלה */
+const DEF = RAW.map(([id, n, f, cat, w, lg, u]) => {
+  const s = { id, n, f, g: CAT[cat].n, cat, c: hcol(id), w, u: withHttps(u) };
+  if (lg) s.lg = IC(lg); else s.d = host(w) || host(u[0] || '');
+  return s;
+});
 const K = 'radio_cfg_v1';
 const raw = () => { let v = null; try { v = JSON.parse((window.PrefStore ? PrefStore.get(K) : localStorage.getItem(K)) || 'null'); } catch (e) { } return Object.assign({ st: 'glglz', vol: .8 }, v || {}); };
 const save = f => { const c = raw(); f(c); try { const s = JSON.stringify(c); if (window.PrefStore) PrefStore.set(K, s); else localStorage.setItem(K, s); } catch (e) { } };
-/* רשימת התחנות: ברירת מחדל, או הרשימה האישית. תחנות ברירת מחדל שלא נערכו מתעדכנות אוטומטית */
+const okSt = s => s && s.id && s.n && Array.isArray(s.u) && (s.u.length || s.w);
+/* רשימת התחנות: ברירת מחדל, או הרשימה האישית. תחנות ברירת מחדל שלא נערכו מתעדכנות אוטומטית,
+   ותחנות חדשות מהקטלוג נוספות גם לרשימה אישית (חוץ ממה שהמשתמש מחק) */
 function list() {
   const c = raw(); let L;
-  if (Array.isArray(c.list)) L = c.list.map(s => s && s.def ? (DEF.find(d => d.id === s.id) ? Object.assign({ def: 1 }, DEF.find(d => d.id === s.id)) : null) : s).filter(s => s && s.id && s.n && Array.isArray(s.u) && s.u.length);
-  else {
+  const dd = id => DEF.find(d => d.id === id);
+  if (Array.isArray(c.list)) {
+    L = c.list.map(s => s && s.def ? (dd(s.id) ? Object.assign({ def: 1 }, dd(s.id)) : null) : s).filter(okSt);
+    const del = c.del || [], have = new Set(L.map(s => s.id));
+    DEF.forEach((d, i) => { if (have.has(d.id) || del.includes(d.id)) return;
+      /* מכניסים אחרי התחנה הקודמת בקטלוג, כדי לשמור על סדר האתר */
+      let at = -1; for (let j = i - 1; j >= 0 && at < 0; j--) at = L.findIndex(x => x.id === DEF[j].id);
+      L.splice(at + 1, 0, Object.assign({ def: 1 }, d)); have.add(d.id); });
+  } else {
     L = DEF.map(d => Object.assign({ def: 1 }, d));
     if (c.cu) L.forEach(s => { if (c.cu[s.id]) { s.u = [c.cu[s.id]].concat(s.u); delete s.def; } }); /* קישורים שנערכו בגרסה הקודמת */
   }
+  L.forEach(s => { if (!s.c) s.c = hcol(s.id); });
   return L;
 }
 const saveList = L => save(c => { c.list = L.map(s => s.def ? { id: s.id, def: 1 } : s); delete c.cu; });
 let ST = list();
-const byId = id => ST.find(s => s.id === id) || ST[0];
-const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
-const logoSrc = s => s.lg || ('https://www.google.com/s2/favicons?sz=128&domain=' + (s.d || host(s.w) || host(s.u[0])));
+const playable = s => s && s.u && s.u.length > 0;
+const byId = id => ST.find(s => s.id === id) || ST.find(playable) || ST[0];
+const logoSrc = s => s.lg || ('https://www.google.com/s2/favicons?sz=128&domain=' + (s.d || host(s.w) || host((s.u || [])[0])));
 const ini = s => { const d = s.n.match(/^\d+/); return d ? d[0].slice(0, 3) : (s.n.replace(/[^א-תA-Za-z]/g, '').slice(0, 2) || '♪'); };
 const logo = (s, cls) => `<img class="${cls}" style="--c:${esc(s.c)}" src="${esc(logoSrc(s))}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ini="${esc(ini(s))}" onerror="this.outerHTML='<span class=&quot;${cls} fb&quot; style=&quot;--c:${esc(s.c)}&quot;>'+this.dataset.ini.replace(/[<>&]/g,'')+'</span>'">`;
+
+/* מועדפים ותצוגת החלון */
+const favs = () => { const f = raw().fav; return Array.isArray(f) ? f.filter(id => ST.some(s => s.id === id)) : []; };
+const isFav = id => favs().includes(id);
+const VWD = { tab: 'all', grp: 'cat', look: 'cards', sort: 'site' };
+const VWO = { grp: ['cat', 'flat'], look: ['cards', 'list', 'tiles', 'logos'], sort: ['site', 'az'] };
+const vw = () => { const v = Object.assign({}, VWD, raw().vw || {}); Object.keys(VWO).forEach(k => { if (!VWO[k].includes(v[k])) v[k] = VWD[k]; }); if (!['all', 'fav'].includes(v.tab) && !CAT[v.tab]) v.tab = 'all'; return v; };
+const setVw = o => save(c => { c.vw = Object.assign({}, c.vw || {}, o); });
+let query = '';
 
 const ask = m => window.uiConfirm ? uiConfirm(m) : Promise.resolve(confirm(m));
 const say = m => window.uiAlert ? uiAlert(m) : alert(m);
 const A = new Audio(); A.preload = 'none';
 let tstOk = false, cur = byId(raw().st), idx = 0, wd = 0, state = 'idle', errMsg = '', editMode = false, testing = null;
+if (!playable(cur)) cur = ST.find(playable) || cur;
 A.volume = raw().vol;
 
 /* ---------- הסרגל העליון: סמל התחנה + חץ + ניגון/עצירה ---------- */
@@ -24697,9 +24996,13 @@ function tryUrl() {
   const p = A.play(); if (p && p.catch) p.catch(e => { if (e && e.name === 'NotAllowedError') { state = 'idle'; paint(); } });
   clearTimeout(wd); wd = setTimeout(() => { if (state === 'load') { idx++; tryUrl(); } }, 10000);
 }
+/* תחנה בלי קישור שידור – נפתחת באתר שלה בלשונית חדשה */
+function openSite(s) { if (s && s.w) window.open(s.w, '_blank', 'noopener'); }
 function play(s) {
   testing = null;
+  if (s && !playable(s)) { openSite(s); return; }
   if (s) { cur = s; save(c => { c.st = s.id; }); }
+  if (!playable(cur)) return;
   idx = 0; tryUrl(); media();
 }
 function halt() { clearTimeout(wd); A.pause(); A.removeAttribute('src'); A.load(); }
@@ -24720,16 +25023,23 @@ function media() {
     navigator.mediaSession.setActionHandler('previoustrack', () => step(-1));
   } catch (e) { }
 }
-function step(d) { const i = Math.max(0, ST.indexOf(cur)); play(ST[(i + d + ST.length) % ST.length]); }
+/* הבא / הקודם: בתוך המועדפים אם התחנה הנוכחית מועדפת, אחרת בכל התחנות */
+function step(d) {
+  const F = favs().map(id => ST.find(s => s.id === id)).filter(playable);
+  const L = F.length > 1 && F.includes(cur) ? F : ST.filter(playable); if (!L.length) return;
+  const i = Math.max(0, L.indexOf(cur)); play(L[(i + d + L.length) % L.length]);
+}
 
 /* ---------- חלון התחנות ---------- */
 function paintNow() {
   const n = $('rdNow'); if (!n) return;
   n.classList.toggle('pl', state === 'play');
+  const fv = isFav(cur.id);
   n.innerHTML = `${logo(cur, 'rd-big')}
    <div class="rd-txt"><b>${esc(cur.n)} <span class="rd-eq" aria-hidden="true"><i></i><i></i><i></i></span></b>
    <small class="${state === 'err' ? 'err' : ''}">${state === 'err' ? esc(errMsg) : state === 'load' ? 'מתחבר לשידור…' : state === 'play' ? 'משדר עכשיו · ' + esc(cur.g) : esc([cur.f, cur.g].filter(Boolean).join(' · '))}</small></div>
    <div class="rd-ctl">
+     <button type="button" class="sec rd-nfav${fv ? ' on' : ''}" data-rd="fav" data-id="${esc(cur.id)}" aria-pressed="${fv}" title="${fv ? 'הסרה מהמועדפים' : 'הוספה למועדפים'}" aria-label="${fv ? 'הסרת ' + esc(cur.n) + ' מהמועדפים' : 'הוספת ' + esc(cur.n) + ' למועדפים'}"><i class="fa-${fv ? 'solid' : 'regular'} fa-star"></i></button>
      <button type="button" class="sec" data-rd="prev" aria-label="התחנה הקודמת" title="התחנה הקודמת"><i class="fa-solid fa-forward-step"></i></button>
      <button type="button" data-rd="toggle" aria-label="${playing() ? 'עצירה' : 'ניגון'}"><i class="fa-solid ${state === 'load' ? 'fa-circle-notch fa-spin' : playing() ? 'fa-stop' : 'fa-play'}"></i></button>
      <button type="button" class="sec" data-rd="next" aria-label="התחנה הבאה" title="התחנה הבאה"><i class="fa-solid fa-backward-step"></i></button>
@@ -24740,25 +25050,73 @@ function paintNow() {
   panel.querySelectorAll('.rd-card').forEach(el => el.classList.toggle('cur', el.dataset.id === cur.id));
   const site = $('rdSite'); if (site) site.href = cur.w || '#';
 }
+const SEG = (k, v, opts) => `<div class="rd-sg" role="group">${opts.map(([val, ic, t]) => `<button type="button" data-rd="vw" data-k="${k}" data-v="${val}" aria-pressed="${v === val}" title="${t}"><i class="fa-solid ${ic}"></i><span>${t}</span></button>`).join('')}</div>`;
 function grid() {
   panel.classList.toggle('ed', editMode);
-  panel.innerHTML = `<div class="rd-hd"><h3 id="rdTtl"><i class="fa-solid fa-radio"></i>תחנות רדיו ישראליות</h3>
-     <button type="button" class="rd-tb" data-rd="ui" title="תצוגה, עיצוב וגודל של הנגן בדשבורד"><i class="fa-solid fa-sliders"></i><span class="rd-tbl">תצוגה</span></button>
-     <button type="button" class="rd-tb ${editMode ? 'on' : ''}" data-rd="edmode" aria-pressed="${editMode}"><i class="fa-solid ${editMode ? 'fa-check' : 'fa-pen'}"></i>${editMode ? 'סיום עריכה' : 'עריכת תחנות'}</button>
+  const v = vw(), nf = favs().length;
+  const cnt = id => ST.filter(s => catOf(s).id === id).length;
+  const cats = Object.values(CAT).filter(c => cnt(c.id)).sort((a, b) => a.i - b.i);
+  panel.innerHTML = `<div class="rd-hd"><h3 id="rdTtl"><i class="fa-solid fa-radio"></i>תחנות רדיו</h3>
+     <button type="button" class="rd-tb" data-rd="ui" title="תצוגה, עיצוב וגודל של הנגן בדשבורד"><i class="fa-solid fa-sliders"></i><span class="rd-tbl">נגן</span></button>
+     <button type="button" class="rd-tb ${editMode ? 'on' : ''}" data-rd="edmode" aria-pressed="${editMode}"><i class="fa-solid ${editMode ? 'fa-check' : 'fa-pen'}"></i><span class="rd-tbl">${editMode ? 'סיום עריכה' : 'עריכת תחנות'}</span></button>
      <button type="button" class="rd-x" data-rd="close" aria-label="סגירה"><i class="fa-solid fa-xmark"></i></button></div>
    <div class="rd-now" id="rdNow"></div>
-   <div class="rd-grid">${ST.map((s, i) => `<div class="rd-card" ${editMode ? '' : 'role="button" tabindex="0"'} data-id="${esc(s.id)}" style="--c:${esc(s.c)}" aria-label="${editMode ? esc(s.n) : 'נגן את ' + esc(s.n)}">
+   <div class="rd-tabs" role="tablist" aria-label="סינון תחנות">
+     <button type="button" role="tab" class="rd-tab fav" data-rd="tab" data-v="fav" aria-selected="${v.tab === 'fav'}"><i class="fa-solid fa-star"></i>מועדפים<span class="rd-n">${nf}</span></button>
+     <button type="button" role="tab" class="rd-tab" data-rd="tab" data-v="all" aria-selected="${v.tab === 'all'}"><i class="fa-solid fa-layer-group"></i>כל התחנות<span class="rd-n">${ST.length}</span></button>
+     <label class="rd-srch"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="rdQ" type="search" placeholder="חיפוש תחנה…" aria-label="חיפוש תחנה" value="${esc(query)}"></label>
+   </div>
+   <div class="rd-chips" role="group" aria-label="קטגוריות">${cats.map(c => `<button type="button" class="rd-chip" data-rd="tab" data-v="${c.id}" aria-pressed="${v.tab === c.id}" style="--cc:${c.c}"><i class="fa-solid ${c.ic}"></i>${esc(c.n)}<span class="rd-n">${cnt(c.id)}</span></button>`).join('')}</div>
+   <div class="rd-tools">
+     ${SEG('grp', v.grp, [['cat', 'fa-folder-tree', 'לפי קטגוריה'], ['flat', 'fa-bars', 'רשימה אחת']])}
+     ${SEG('look', v.look, [['cards', 'fa-table-cells-large', 'כרטיסים'], ['list', 'fa-list', 'שורות'], ['tiles', 'fa-table-cells', 'אריחים'], ['logos', 'fa-circle-dot', 'סמלים']])}
+     ${SEG('sort', v.sort, [['site', 'fa-arrow-down-1-9', 'סדר האתר'], ['az', 'fa-arrow-down-a-z', 'א-ב']])}
+   </div>
+   <div id="rdBody"></div>
+   <div class="rd-ft">${editMode ? '<button type="button" data-rd="reset">↺ שחזור רשימת התחנות המקורית</button><span>השינויים נשמרים מיד ובנפרד לכל משתמש</span>' : '<span>לחיצה על תחנה מנגנת מיד · ★ מוסיף למועדפים · ↗ = האזנה באתר התחנה</span><a id="rdSite" href="#" target="_blank" rel="noopener">האזנה באתר התחנה ↗</a>'}</div>`;
+  body(); paintNow();
+}
+/* התחנות שמוצגות כרגע, לפי הלשונית, החיפוש והמיון */
+function shown() {
+  const v = vw(), q = query.trim().toLowerCase();
+  let L = v.tab === 'fav' ? favs().map(id => ST.find(s => s.id === id)).filter(Boolean) : v.tab === 'all' ? ST.slice() : ST.filter(s => catOf(s).id === v.tab);
+  if (q) L = L.filter(s => [s.n, s.f, s.g, catOf(s).n].join(' ').toLowerCase().includes(q));
+  if (v.sort === 'az') L.sort((a, b) => a.n.localeCompare(b.n, 'he', { numeric: true }));
+  return L;
+}
+const canMove = () => { const v = vw(); return !query.trim() && v.sort === 'site' && (v.tab === 'fav' || v.grp === 'flat'); };
+function card(s, i, L) {
+  const fv = isFav(s.id), web = !playable(s), mv = editMode && canMove();
+  const v0 = vw(), sub = [s.f, (v0.grp === 'cat' && v0.tab !== 'fav' && !query.trim()) ? '' : s.g].filter(Boolean);
+  return `<div class="rd-card${web ? ' web' : ''}" ${editMode ? '' : 'role="button" tabindex="0"'} data-id="${esc(s.id)}" style="--c:${esc(s.c)}" title="${esc(s.n + (sub.length ? ' · ' + sub.join(' · ') : '') + (web ? ' – האזנה באתר התחנה' : ''))}" aria-label="${editMode ? esc(s.n) : (web ? 'פתיחת האתר של ' : 'נגן את ') + esc(s.n)}">
      <span class="rd-live rd-eq" aria-hidden="true"><i></i><i></i><i></i></span>
-     <div class="rd-logo">${logo(s, 'rd-lg')}</div><b>${esc(s.n)}</b><small>${esc(s.f || ' ')}</small><small>${esc(s.g || ' ')}</small>
+     <button type="button" class="rd-fav${fv ? ' on' : ''}" data-rd="fav" data-id="${esc(s.id)}" aria-pressed="${fv}" title="${fv ? 'הסרה מהמועדפים' : 'הוספה למועדפים'}" aria-label="${fv ? 'הסרת ' + esc(s.n) + ' מהמועדפים' : 'הוספת ' + esc(s.n) + ' למועדפים'}"><i class="fa-${fv ? 'solid' : 'regular'} fa-star"></i></button>
+     <div class="rd-logo">${logo(s, 'rd-lg')}${web ? '<span class="rd-web" aria-hidden="true"><i class="fa-solid fa-arrow-up-right-from-square"></i></span>' : ''}</div>
+     <div class="rd-tx"><b>${esc(s.n)}</b><small>${esc(sub[0] || ' ')}</small><small>${esc(sub[1] || ' ')}</small></div>
      <span class="rd-ops">
-       <button type="button" data-rd="mv" data-d="-1" data-id="${esc(s.id)}" title="הזזה ימינה" aria-label="הזזת ${esc(s.n)} קדימה" ${i ? '' : 'hidden'}><i class="fa-solid fa-arrow-right"></i></button>
-       <button type="button" data-rd="mv" data-d="1" data-id="${esc(s.id)}" title="הזזה שמאלה" aria-label="הזזת ${esc(s.n)} אחורה" ${i < ST.length - 1 ? '' : 'hidden'}><i class="fa-solid fa-arrow-left"></i></button>
+       ${mv ? `<button type="button" data-rd="mv" data-d="-1" data-id="${esc(s.id)}" title="הזזה קדימה" aria-label="הזזת ${esc(s.n)} קדימה" ${i ? '' : 'hidden'}><i class="fa-solid fa-arrow-right"></i></button>
+       <button type="button" data-rd="mv" data-d="1" data-id="${esc(s.id)}" title="הזזה אחורה" aria-label="הזזת ${esc(s.n)} אחורה" ${i < L.length - 1 ? '' : 'hidden'}><i class="fa-solid fa-arrow-left"></i></button>` : ''}
        <button type="button" data-rd="edit" data-id="${esc(s.id)}" title="עריכה" aria-label="עריכת ${esc(s.n)}"><i class="fa-solid fa-pen"></i></button>
        <button type="button" class="del" data-rd="del" data-id="${esc(s.id)}" title="מחיקה" aria-label="מחיקת ${esc(s.n)}"><i class="fa-solid fa-trash"></i></button>
-     </span></div>`).join('')}
-     <button type="button" class="rd-add" data-rd="add"><i class="fa-solid fa-circle-plus"></i>הוספת תחנה</button></div>
-   <div class="rd-ft">${editMode ? '<button type="button" data-rd="reset">↺ שחזור רשימת התחנות המקורית</button><span>השינויים נשמרים מיד ובנפרד לכל משתמש</span>' : '<span>לחיצה על תחנה מתחילה לנגן מיד · השידור ממשיך גם כשהחלון סגור</span><a id="rdSite" href="#" target="_blank" rel="noopener">האזנה באתר התחנה ↗</a>'}</div>`;
-  paintNow();
+     </span></div>`;
+}
+function body() {
+  const b = $('rdBody'); if (!b) return;
+  const v = vw(), L = shown(), col = raw().col || [];
+  const gridOf = (A, add) => `<div class="rd-grid" data-look="${v.look}">${A.map((s, i) => card(s, i, A)).join('')}${add ? '<button type="button" class="rd-add" data-rd="add"><i class="fa-solid fa-circle-plus"></i>הוספת תחנה</button>' : ''}</div>`;
+  let h;
+  if (!L.length) h = v.tab === 'fav' && !query.trim()
+    ? '<div class="rd-empty"><i class="fa-regular fa-star"></i><b>עדיין אין מועדפים</b><span>לחצו על ★ בפינת תחנה כדי להוסיף אותה לכאן, ואז תוכלו לבחור אותה מהר מהלשונית הזו.</span><button type="button" class="rd-tb" data-rd="tab" data-v="all">לכל התחנות</button></div>'
+    : '<div class="rd-empty"><i class="fa-solid fa-magnifying-glass"></i><b>לא נמצאו תחנות</b><span>נסו מילת חיפוש אחרת.</span></div>';
+  else if (v.grp === 'cat' && v.tab !== 'fav') {
+    const G = {}; L.forEach(s => { const c = catOf(s); (G[c.id] = G[c.id] || []).push(s); });
+    const ids = Object.keys(G).sort((a, b) => CAT[a].i - CAT[b].i), q = !!query.trim(), one = ids.length === 1;
+    h = ids.map(id => { const c = CAT[id], cl = !q && !one && col.includes(id);
+      return `<section class="rd-sec" style="--cc:${c.c}"><h4><button type="button" data-rd="col" data-v="${id}" aria-expanded="${!cl}"><i class="fa-solid ${c.ic}"></i>${esc(c.n)}<span class="rd-n">${G[id].length}</span><i class="fa-solid fa-chevron-down rd-chev"></i></button></h4>${cl ? '' : gridOf(G[id], false)}</section>`; }).join('')
+      + (editMode ? gridOf([], true) : '');
+  } else h = gridOf(L, editMode && v.tab !== 'fav');
+  b.innerHTML = h + (editMode && !canMove() ? '<div class="rd-hint"><i class="fa-solid fa-circle-info"></i>כדי לשנות את סדר התחנות: בחרו "רשימה אחת" ו"סדר האתר" (או את לשונית המועדפים), בלי חיפוש.</div>' : '');
+  panel.querySelectorAll('.rd-card').forEach(el => el.classList.toggle('cur', el.dataset.id === cur.id));
 }
 function uiView() {
   const u = ui();
@@ -24775,7 +25133,8 @@ function uiView() {
 /* תצוגה מקדימה: עותק של הנגן כמו שהוא בסרגל */
 function pv() { const b = $('rdPv'); if (!b) return; const c = grp.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); c.style.display = ''; c.setAttribute('aria-hidden', 'true'); c.style.pointerEvents = 'none'; c.style.setProperty('--rc', cur.c); b.innerHTML = ''; b.appendChild(c); }
 function form(id) {
-  const s = id ? ST.find(x => x.id === id) : { n: '', f: '', g: '', c: '#6366f1', w: '', lg: '', u: [''] };
+  const v = vw();
+  const s = id ? ST.find(x => x.id === id) : { n: '', f: '', g: '', c: '#6366f1', w: '', lg: '', u: [''], cat: CAT[v.tab] ? v.tab : 'mine' };
   panel.classList.remove('ed');
   panel.innerHTML = `<div class="rd-hd"><h3 id="rdTtl"><i class="fa-solid ${id ? 'fa-pen' : 'fa-circle-plus'}"></i>${id ? 'עריכת תחנה' : 'הוספת תחנה'}</h3>
      <button type="button" class="rd-x" data-rd="back" aria-label="חזרה לרשימה"><i class="fa-solid fa-arrow-right"></i></button></div>
@@ -24783,9 +25142,9 @@ function form(id) {
      <div class="rd-prev" id="rdPrev"></div>
      <label>שם התחנה *<input name="n" required maxlength="40" value="${esc(s.n)}"></label>
      <label>תדר / תיאור קצר<input name="f" maxlength="30" value="${esc(s.f || '')}" placeholder="למשל 101.5 FM"></label>
-     <label>סוגה<input name="g" maxlength="40" value="${esc(s.g || '')}" placeholder="למשל מוזיקה ישראלית"></label>
+     <label>קטגוריה<select name="cat">${Object.values(CAT).sort((a, b) => a.i - b.i).map(c => `<option value="${c.id}" ${catOf(s).id === c.id ? 'selected' : ''}>${esc(c.n)}</option>`).join('')}</select></label>
      <label>צבע הכרטיסייה<input type="color" name="c" value="${esc(/^#[0-9a-f]{6}$/i.test(s.c) ? s.c : '#6366f1')}"></label>
-     <label class="w">קישור שידור *<small>כתובת ישירה של השידור (בדרך כלל מסתיימת ב-mp3, aac, ‎/icecast.audio או ‎/live)</small><input name="u" dir="ltr" required value="${esc(s.u[0] || '')}" placeholder="https://..."></label>
+     <label class="w">קישור שידור<small>כתובת ישירה של השידור (בדרך כלל מסתיימת ב-mp3, aac, ‎/icecast.audio או ‎/live). בלי קישור – התחנה תיפתח באתר שלה</small><input name="u" dir="ltr" value="${esc(s.u[0] || '')}" placeholder="https://..."></label>
      <label class="w">קישורי גיבוי<small>שורה לכל קישור. אם הראשי לא עובד, הנגן ינסה אותם לפי הסדר</small><textarea name="u2" rows="2">${esc(s.u.slice(1).join('\n'))}</textarea></label>
      <label>אתר התחנה<small>משמש גם להצגת הסמל של התחנה</small><input name="w" dir="ltr" value="${esc(s.w || '')}" placeholder="https://..."></label>
      <label>קישור לתמונת סמל (לא חובה)<small>אם ריק, הסמל נלקח מאתר התחנה</small><input name="lg" dir="ltr" value="${esc(s.lg || '')}" placeholder="https://.../logo.png"></label>
@@ -24802,7 +25161,8 @@ function readForm() {
   const f = $('rdForm'), v = k => (f.elements[k].value || '').trim();
   const u = [v('u')].concat(v('u2').split(/\s*\n\s*/)).map(x => x.trim()).filter(Boolean);
   let w = v('w'); if (w && !/^https?:\/\//i.test(w)) w = 'https://' + w;
-  return { n: v('n'), f: v('f'), g: v('g'), c: v('c') || '#6366f1', w, lg: v('lg'), u, d: host(w) };
+  const cat = v('cat');
+  return { n: v('n'), f: v('f'), g: (CAT[cat] || CAT.mine).n, cat: cat === 'mine' ? undefined : cat, c: v('c') || '#6366f1', w, lg: v('lg'), u, d: host(w) };
 }
 function prev() {
   const s = readForm(); s.n = s.n || 'תחנה חדשה';
@@ -24815,25 +25175,36 @@ function submit(e) {
   e.preventDefault();
   const d = readForm(), id = $('rdForm').dataset.id, tested = tstOk;
   if (!d.n) return msg('יש להזין שם לתחנה', false);
-  if (!d.u.length) return msg('יש להזין קישור שידור', false);
+  if (!d.u.length && !d.w) return msg('יש להזין קישור שידור או אתר לתחנה', false);
   const bad = d.u.find(u => !validUrl(u)); if (bad) return msg('קישור לא תקין: ' + bad, false);
+  if (d.w && !validUrl(d.w)) return msg('כתובת האתר לא תקינה', false);
   if (d.lg && !validUrl(d.lg)) return msg('קישור הסמל לא תקין', false);
-  if (!d.lg) delete d.lg; if (!d.d) delete d.d;
-  if (id) { const i = ST.findIndex(x => x.id === id); ST[i] = Object.assign({ id }, d); if (cur.id === id) { const was = playing(); cur = ST[i]; if (was) play(cur); } }
+  if (!d.lg) delete d.lg; if (!d.d) delete d.d; if (!d.cat) delete d.cat;
+  if (id) { const i = ST.findIndex(x => x.id === id); ST[i] = Object.assign({ id }, d); if (cur.id === id) { const was = playing(); cur = ST[i]; if (was && playable(cur)) play(cur); else if (was) stop(); } }
   else ST.push(Object.assign({ id: 'c' + Date.now().toString(36) }, d));
   saveList(ST); tstOk = false;
-  if (tested || testing) { testing = null; play(id ? ST.find(x => x.id === id) : ST[ST.length - 1]); }
+  if ((tested || testing) && d.u.length) { testing = null; play(id ? ST.find(x => x.id === id) : ST[ST.length - 1]); }
   grid(); paint();
 }
+function toggleFav(id) {
+  save(c => { const f = Array.isArray(c.fav) ? c.fav.slice() : []; const i = f.indexOf(id); if (i >= 0) f.splice(i, 1); else f.push(id); c.fav = f; });
+}
+/* רענון החלון אחרי שינוי, עם שמירת הפוקוס על אותו כפתור */
+function refocus(sel) { const el = sel && panel.querySelector(sel); if (el) el.focus(); }
 
 /* ---------- אירועים ---------- */
-const openPanel = () => { if (!ov.hidden) return; editMode = false; ov.hidden = false; $('rdArrow').setAttribute('aria-expanded', 'true'); grid(); const c = panel.querySelector('.rd-card.cur') || panel.querySelector('.rd-card'); if (c) c.focus(); };
+const openPanel = () => { if (!ov.hidden) return; editMode = false; query = ''; ov.hidden = false; $('rdArrow').setAttribute('aria-expanded', 'true'); grid(); const c = panel.querySelector('.rd-card.cur') || panel.querySelector('.rd-card') || panel.querySelector('.rd-tab'); if (c) { c.focus(); if (c.scrollIntoView) c.scrollIntoView({ block: 'nearest' }); } };
 const closePanel = () => { if (testing || tstOk) stop(); tstOk = false; ov.hidden = true; $('rdArrow').setAttribute('aria-expanded', 'false'); $('rdArrow').focus(); };
 $('rdArrow').onclick = $('rdNm').onclick = e => { e.stopPropagation(); ov.hidden ? openPanel() : closePanel(); };
 $('rdLogoBtn').onclick = e => { e.stopPropagation(); if (grp.dataset.lay === 'mini') { playing() ? stop() : play(); return; } ov.hidden ? openPanel() : closePanel(); };
 $('rdPlay').onclick = e => { e.stopPropagation(); playing() ? stop() : play(); };
 ov.addEventListener('submit', submit);
-ov.addEventListener('input', e => { if (e.target.id === 'rdVol') A.volume = +e.target.value; else if (e.target.closest('#rdForm')) prev(); });
+ov.addEventListener('input', e => {
+  if (e.target.id === 'rdVol') A.volume = +e.target.value;
+  else if (e.target.id === 'rdQ') { query = e.target.value; body(); }
+  else if (e.target.closest('#rdForm')) prev();
+});
+ov.addEventListener('change', e => { if (e.target.closest('#rdForm')) prev(); });
 ov.addEventListener('click', async e => {
   if (e.target === ov) return closePanel();
   const b = e.target.closest('[data-rd]');
@@ -24842,25 +25213,41 @@ ov.addEventListener('click', async e => {
     if (a === 'close') closePanel();
     else if (a === 'toggle') playing() ? stop() : play();
     else if (a === 'next') step(1); else if (a === 'prev') step(-1);
-    else if (a === 'edmode') { editMode = !editMode; grid(); }
+    else if (a === 'fav') {
+      const inNow = !!b.closest('#rdNow'); toggleFav(id);
+      const on = isFav(id), nTab = panel.querySelector('.rd-tab.fav .rd-n'); if (nTab) nTab.textContent = favs().length;
+      if (vw().tab === 'fav' && !on) { body(); refocus(inNow ? '#rdNow [data-rd="fav"]' : '.rd-card') ; }
+      else panel.querySelectorAll(`[data-rd="fav"][data-id="${CSS.escape(id)}"]`).forEach(x => { x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); x.innerHTML = `<i class="fa-${on ? 'solid' : 'regular'} fa-star"></i>`; const nm = (ST.find(s => s.id === id) || {}).n || ''; x.title = on ? 'הסרה מהמועדפים' : 'הוספה למועדפים'; x.setAttribute('aria-label', (on ? 'הסרת ' : 'הוספת ') + nm + (on ? ' מהמועדפים' : ' למועדפים')); });
+      if (vw().tab === 'fav' && on) body();
+    }
+    else if (a === 'tab') { const t = b.dataset.v, v = vw(); setVw({ tab: t === v.tab && CAT[t] ? 'all' : t }); grid(); refocus(`[data-rd="tab"][data-v="${CSS.escape(t)}"]`); }
+    else if (a === 'vw') { setVw({ [b.dataset.k]: b.dataset.v }); grid(); refocus(`[data-rd="vw"][data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`); }
+    else if (a === 'col') { const v = b.dataset.v; save(c => { const L = Array.isArray(c.col) ? c.col.slice() : []; const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); else L.push(v); c.col = L; }); body(); refocus(`[data-rd="col"][data-v="${CSS.escape(v)}"]`); }
+    else if (a === 'edmode') { editMode = !editMode; grid(); refocus('[data-rd="edmode"]'); }
     else if (a === 'ui') uiView();
     else if (a === 'opt') { save(c => { c.ui = Object.assign({}, c.ui || {}, { [b.dataset.k]: b.dataset.v }); }); applyUi(); paint(); uiView(); const nb = panel.querySelector(`[data-rd="opt"][data-k="${b.dataset.k}"][data-v="${b.dataset.v}"]`); if (nb) nb.focus(); }
     else if (a === 'uireset') { save(c => { delete c.ui; }); applyUi(); paint(); uiView(); }
     else if (a === 'add') form(null);
     else if (a === 'edit') form(id);
     else if (a === 'back') { if (testing || tstOk) stop(); tstOk = false; grid(); }
-    else if (a === 'mv') { const i = ST.findIndex(x => x.id === id), j = i + +b.dataset.d; if (j < 0 || j >= ST.length) return; [ST[i], ST[j]] = [ST[j], ST[i]]; saveList(ST); grid(); const nb = panel.querySelector(`[data-rd="mv"][data-id="${CSS.escape(id)}"][data-d="${b.dataset.d}"]:not([hidden])`) || panel.querySelector(`[data-rd="edit"][data-id="${CSS.escape(id)}"]`); if (nb) nb.focus(); }
+    else if (a === 'mv') {
+      const d = +b.dataset.d;
+      if (vw().tab === 'fav') { const F = favs(), i = F.indexOf(id), j = i + d; if (i < 0 || j < 0 || j >= F.length) return; [F[i], F[j]] = [F[j], F[i]]; save(c => { c.fav = F; }); }
+      else { const i = ST.findIndex(x => x.id === id), j = i + d; if (j < 0 || j >= ST.length) return; [ST[i], ST[j]] = [ST[j], ST[i]]; saveList(ST); }
+      body(); refocus(`[data-rd="mv"][data-id="${CSS.escape(id)}"][data-d="${d}"]:not([hidden])`) ; if (!panel.contains(document.activeElement)) refocus(`[data-rd="edit"][data-id="${CSS.escape(id)}"]`);
+    }
     else if (a === 'del') {
       const s = ST.find(x => x.id === id); if (!s) return;
       if (ST.length <= 1) { say('חייבת להישאר לפחות תחנה אחת'); return; }
       if (!(await ask('למחוק את התחנה "' + s.n + '"?'))) return;
       if (cur.id === id) { stop(); }
-      ST = ST.filter(x => x.id !== id); if (cur.id === id) { cur = ST[0]; save(c => { c.st = cur.id; }); }
+      ST = ST.filter(x => x.id !== id); if (cur.id === id) { cur = ST.find(playable) || ST[0]; save(c => { c.st = cur.id; }); }
+      save(c => { if (DEF.some(d => d.id === id)) { c.del = Array.from(new Set((c.del || []).concat(id))); } if (Array.isArray(c.fav)) c.fav = c.fav.filter(x => x !== id); });
       saveList(ST); grid(); paint();
     }
     else if (a === 'reset') {
-      if (!(await ask('לשחזר את רשימת התחנות המקורית? תחנות שהוספתם ועריכות שעשיתם יימחקו.'))) return;
-      save(c => { delete c.list; delete c.cu; }); ST = list(); if (!ST.find(x => x.id === cur.id)) { stop(); cur = ST[0]; } else cur = byId(cur.id); grid(); paint();
+      if (!(await ask('לשחזר את רשימת התחנות המקורית? תחנות שהוספתם ועריכות שעשיתם יימחקו. המועדפים יישמרו.'))) return;
+      save(c => { delete c.list; delete c.cu; delete c.del; }); ST = list(); if (!ST.find(x => x.id === cur.id)) { stop(); cur = ST.find(playable) || ST[0]; } else cur = byId(cur.id); grid(); paint();
     }
     else if (a === 'test') {
       const d = readForm(); if (!d.u.length || !validUrl(d.u[0])) return msg('יש להזין קישור שידור תקין', false);
@@ -24877,19 +25264,20 @@ ov.addEventListener('click', async e => {
     return;
   }
   if (editMode) return;
-  const card = e.target.closest('.rd-card'); if (card) play(byId(card.dataset.id));
+  const card = e.target.closest('.rd-card'); if (card) play(ST.find(s => s.id === card.dataset.id));
 });
 document.addEventListener('keydown', e => {
   if (ov.hidden || (document.getElementById('udlg') && !document.getElementById('udlg').hidden)) return;
-  if (e.key === 'Escape') { e.preventDefault(); if ($('rdPv')) { grid(); return; } if ($('rdForm')) { if (testing || tstOk) stop(); tstOk = false; grid(); } else closePanel(); }
-  else if (!editMode && (e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rd-card')) { e.preventDefault(); play(byId(e.target.dataset.id)); }
+  if (e.key === 'Escape') { e.preventDefault(); if (e.target.id === 'rdQ' && query) { query = ''; e.target.value = ''; body(); return; } if ($('rdPv')) { grid(); return; } if ($('rdForm')) { if (testing || tstOk) stop(); tstOk = false; grid(); } else closePanel(); }
+  else if (!editMode && (e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('rd-card')) { e.preventDefault(); play(ST.find(s => s.id === e.target.dataset.id)); }
 });
 
 /* עצירה בהתנתקות */
 const lo = window.logout; if (typeof lo === 'function') window.logout = function () { try { stop(); } catch (e) { } return lo.apply(this, arguments); };
 /* כשהמשתמש מתחלף – טוענים את רשימת התחנות שלו */
-setInterval(() => { const sig = JSON.stringify(raw().list || null); if (sig !== list.sig) { list.sig = sig; if (ov.hidden) { ST = list(); const c2 = ST.find(x => x.id === cur.id); if (c2) cur = c2; else if (!playing()) cur = byId(raw().st); paint(); } } }, 3000);
-list.sig = JSON.stringify(raw().list || null);
+const sigOf = () => { const c = raw(); return JSON.stringify([c.list || null, c.del || null]); };
+setInterval(() => { const sig = sigOf(); if (sig !== list.sig) { list.sig = sig; if (ov.hidden) { ST = list(); const c2 = ST.find(x => x.id === cur.id); if (c2) cur = c2; else if (!playing()) cur = byId(raw().st); paint(); } } }, 3000);
+list.sig = sigOf();
 setInterval(() => { const u = JSON.stringify(ui()); if (u !== applyUi.sig) { applyUi.sig = u; applyUi(); paint(); } }, 3000);
 applyUi.sig = JSON.stringify(ui());
 
