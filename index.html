@@ -3031,12 +3031,12 @@ function doPost(e) {
             const E = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
             const box = 'height:62px; box-sizing:border-box; border-bottom:1px solid #334155; margin-top:6px;';
             const cap = t => `<div style="font-size:10px; color:#64748b; text-align:center; margin-top:3px;">${t}</div>`;
-            /* תאריך הייצוא – מוזן אוטומטית מתחת לכל גורם מאשר */
+            /* תאריך הייצוא – מוזן אוטומטית רק מתחת לגורם בודק אגף חשבות */
             const _d = new Date(), today = `${String(_d.getDate()).padStart(2, '0')}/${String(_d.getMonth() + 1).padStart(2, '0')}/${_d.getFullYear()}`;
             const dt = `<div style="font-size:12px; margin-top:8px; text-align:right;"><b>תאריך:</b> <span style="display:inline-block; min-width:110px; border-bottom:1px solid #334155; padding:0 6px 1px; text-align:center;">${today}</span></div>`;
             return `<div style="display:flex; justify-content:space-between; align-items:flex-start; gap:40px; margin-top:30px; font-size:12px; direction:rtl; page-break-inside:avoid; break-inside:avoid;">
                 <div style="width:270px; text-align:right;"><b>גורם בודק אגף חשבות:</b><div style="${box} display:flex; align-items:flex-end; padding:0 4px 3px;">${E(name)}</div>${cap('שם וחתימה')}${dt}</div>
-                <div style="width:270px; text-align:right;"><b>מאשר חשבון התשלום:</b><div style="${box}"></div>${cap('חתימה וחותמת')}${dt}</div>
+                <div style="width:270px; text-align:right;"><b>מאשר חשבון התשלום:</b><div style="${box}"></div>${cap('חתימה וחותמת')}</div>
             </div>`;
         }
         window.pdfSignHtml = pdfSignHtml;
@@ -25706,7 +25706,7 @@ if (typeof _g === 'function') window.generatePDFReport = function (title, sub, h
   return _g.call(this, title, sub, headers, rows, land, extra);
 };
 /* Excel: העמודה יורדת והערות + גורם מאשר נוספים בתחתית כל גיליון */
-const noteRows = () => XN ? [[], ['הערות:', XN.notes || ''], [], ['גורם בודק אגף חשבות:', XN.hnd || '', '', 'מאשר חשבון התשלום:', ''], ['', '', '', '', '(חתימה וחותמת) ____________________'], ['תאריך:', new Date().toLocaleDateString('en-GB'), '', 'תאריך:', new Date().toLocaleDateString('en-GB')]] : [];
+const noteRows = () => XN ? [[], ['הערות:', XN.notes || ''], [], ['גורם בודק אגף חשבות:', XN.hnd || '', '', 'מאשר חשבון התשלום:', ''], ['', '', '', '', '(חתימה וחותמת) ____________________'], ['תאריך:', new Date().toLocaleDateString('en-GB')]] : [];
 function hookX() {
   if (!window.XLSX || !XLSX.utils || XLSX.utils.__nn) return;
   const U = XLSX.utils, _a = U.aoa_to_sheet, _j = U.json_to_sheet; U.__nn = true;
@@ -29990,7 +29990,7 @@ function exportPdf() {
   const td = 'border:1px solid #94a3b8;padding:6px 8px', th = td + ';background:#0f2742;color:#fff;font-weight:700;text-align:right';
   const mm = v => `<td style="${td};direction:ltr;text-align:right;white-space:nowrap">${M(v)}</td>`;
   const el = document.createElement('div'); el.dir = 'rtl'; el.style.cssText = 'font-family:Assistant,Arial,sans-serif;color:#111827;font-size:12px';
-  const lg = (window.appData && appData.branding && appData.branding.logo) || '';
+  let lg = ''; try { lg = (appData && appData.branding && appData.branding.logo) || ''; } catch (e) { }
   el.innerHTML = `${lg ? `<div style="text-align:center;margin:0 0 10px"><img src="${E(lg)}" alt="" style="height:80px;max-width:280px;width:auto;object-fit:contain;display:inline-block"></div>` : ''}<h2 style="margin:0 0 4px;font-size:20px">${E(s.name)}</h2><div style="color:#475569;margin-bottom:12px">תאריך הפקה: ${new Date().toLocaleDateString('he-IL')}</div>
     <table style="border-collapse:collapse;width:100%"><thead><tr>${['מספור', 'תאריך', 'חשבונית עסקה', 'תיאור', 'סכום חשבון', `מע"מ (${c.vp}%)`].concat(hasO ? [c.op != null ? `תקורה (${c.op}%)` : 'תקורה'] : []).concat(['סכום כולל מע"מ']).map(h => `<th style="${th}">${h}</th>`).join('')}</tr></thead><tbody>
     ${L.map((r, i) => `<tr${i % 2 ? ' style="background:#f1f5f9"' : ''}><td style="${td};text-align:center">${i + 1}</td><td style="${td};white-space:nowrap">${E(dFmt(r.date))}</td><td style="${td}">${E(r.inv || '')}</td><td style="${td}">${E(r.desc || '')}</td>${(() => { const x = rc(s, r); return mm(x.amt) + mm(x.vat) + (hasO ? (x.ovh == null ? `<td style="${td};text-align:center">—</td>` : mm(x.ovh)) : '') + mm(x.total); })()}</tr>`).join('')}
