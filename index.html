@@ -30213,6 +30213,54 @@ html.lgp-lock body{overflow:hidden!important;background:#0f172a!important}
 #udlg{z-index:2147482800!important}
 </style>
 
+<style id="lgppCss">
+/* בועיות לפי משתמש מעלה ולפי סוג טיפול – שורה מתחת לכותרת העליונה */
+#lgdChips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;max-width:80rem;margin:0 auto;padding:2px 16px 8px;direction:rtl;font-family:inherit}
+#lgdChips[hidden]{display:none}
+.lgpp-lb{font-size:11.5px;color:#cbd5e1;font-weight:700;display:inline-flex;gap:5px;align-items:center}
+.lgpp-chip{display:inline-flex;align-items:center;gap:3px;background:rgba(255,255,255,.08);border:1.5px solid;padding:1px;cursor:pointer;font-weight:800;line-height:1;transition:transform .12s,box-shadow .12s;white-space:nowrap}
+.lgpp-chip:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.lgpp-nm{display:inline-flex;align-items:center;gap:4px;font-weight:800}
+.lgpp-ct{display:inline-flex;align-items:center;justify-content:center;gap:3px;padding:0 6px;font-weight:800;font-size:.95em;box-sizing:border-box}
+.lgpp-ct i{font-size:.85em}
+.lgpp-ct:hover{filter:brightness(1.12);outline:2px solid rgba(255,255,255,.6)}
+.lgpp-gear{background:transparent;border:1px solid rgba(255,255,255,.25);color:#cbd5e1;border-radius:8px;width:26px;height:24px;cursor:pointer}
+.lgpp-gear:hover{background:rgba(255,255,255,.12);color:#fff}
+.lgpp-prev .lgpp-chip{background:#0f172a;color:#fff}
+/* חלון קופץ: קבוצה לכל משתמש + הגדרה מהירה */
+.lgpp-g{border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fcfcff}
+.lgpp-gh{display:flex;align-items:center;gap:8px;font-size:14px}.lgpp-gh i{color:#f59e0b}
+.lgpp-q{margin-top:6px;background:#f1f5f9;border-radius:10px;padding:6px 10px;font-size:12.5px}
+.lgpp-q summary{cursor:pointer;color:#334155}.lgpp-q summary small{color:#64748b}
+.lgpp-f{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.lgpp-f select,.lgpp-f input[type=number]{padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:12.5px;background:#fff!important;color:#0f172a!important}
+.lgpp-f input[type=number]{width:70px}
+.lgpp-nu{display:inline-flex;gap:6px}.lgpp-nu[hidden]{display:none}
+.lgpp-ck{display:inline-flex;gap:5px;align-items:center;font-weight:700}
+.lgpp-mt{margin-top:10px;font-size:12.5px;color:#475569;background:#f8fafc;border:1px dashed #cbd5e1;border-radius:10px;padding:7px 10px}
+.lgpp-flt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#eef2ff;border:1px solid #c7d2fe;color:#3730a3;border-radius:10px;padding:6px 10px;margin-bottom:8px;font-size:13px}
+.lgpp-flt button{margin-inline-start:auto;border:1px solid #a5b4fc;background:#fff;color:#3730a3;border-radius:8px;padding:3px 10px;font-weight:700;cursor:pointer;font-family:inherit}
+/* חלון ההגדרות */
+.lgpp-t{width:100%;border-collapse:collapse;font-size:13px}
+.lgpp-t th,.lgpp-t td{padding:7px 8px;border-bottom:1px solid #e5e7eb;text-align:right;vertical-align:middle}
+.lgpp-t th{background:#f8fafc;font-size:12px;color:#475569;white-space:nowrap}
+.lgpp-t .c{text-align:center}
+.lgpp-t input[type=text],.lgpp-t select{padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;font-size:12.5px;background:#fff!important;color:#0f172a!important;max-width:100%}
+.lgpp-t input[type=color]{width:34px;height:26px;padding:0;border:1px solid #cbd5e1;border-radius:6px;cursor:pointer;background:#fff}
+.lgpp-t input[type=color]:disabled{opacity:.3;cursor:not-allowed}
+.lgpp-ov{display:inline-flex;align-items:center;gap:3px}
+.lgpp-sm{font-size:11.5px;color:#64748b;font-weight:500}
+.lgpp-eff{font-size:12.5px;color:#0f172a}
+.lgpp-h4{font-size:14px;font-weight:900;margin:14px 0 6px}
+.lgpp-scope{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;font-weight:700;margin:4px 0 10px}
+.lgpp-scope label{display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.lgpp-prev{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#1e293b;border-radius:12px;padding:10px;margin-bottom:10px}
+.lgpp-prev .lgpp-sm{color:#cbd5e1}
+.lgpp-gen{display:flex;flex-wrap:wrap;gap:14px;align-items:center;font-size:13px;font-weight:700;background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px}
+.lgpp-gen label{display:inline-flex;gap:6px;align-items:center}
+.lgpp-gen select{padding:5px 8px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;background:#fff!important;color:#0f172a!important}
+</style>
+
 <style id="lgcCss">
 .lgc{flex-basis:100%;background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:6px;font-size:13px;color:#0f172a}
 .lgc-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-weight:800;color:#075985}
@@ -30648,7 +30696,7 @@ const extBtn = (r, f) => extPend(f) || (f.ext && f.ext.st === 'ok') ? '' : `<div
 /* ======================================================================
    2) מרכז בדיקת מסמכים (מנהל מערכת + מי שהוגדר בלוח הבקרה)
    ====================================================================== */
-let cTab = 'p', cQ = '', form = null;   /* form = {r, k, t:'rej'|'dlv'} */
+let cTab = 'p', cQ = '', cU = '', form = null;   /* form = {r, k, t:'rej'|'dlv'} */
 function dlg(id, cls, ic, title, sub, body, onClose) {
   document.getElementById(id)?.remove();
   const o = document.createElement('div'); o.id = id; o.className = 'lgd-ov';
@@ -30664,7 +30712,7 @@ const awList = () => { const o = []; LD().reqs.forEach(r => r.files.forEach(f =>
 const awCount = () => awList().length;
 const awNum = () => { const m = new Map(); awList().forEach((x, i) => m.set(x.f.k, i + 1)); return m; };
 const extCount = () => LD().reqs.reduce((n, r) => n + r.files.filter(f => f.st === 'rej' && extPend(f)).length, 0);
-const match = (f, t) => t === 'all' || (t === 'ext' ? f.st === 'rej' && extPend(f) : t === 'aw' ? f.st === 'ok' && !f.deliv : t === 'dl' ? !!(f.deliv && !f.deliv.conf) : f.st === t);
+const match = (f, t) => t === 'all' || (t === 'ext' ? f.st === 'rej' && extPend(f) : t === 'aw' ? f.st === 'ok' && !f.deliv : t === 'dl' ? !!(f.deliv && !f.deliv.conf) : t === 'fin' ? !!(f.deliv && f.deliv.conf) : f.st === t);
 let closedF = new Set(), selK = new Set();
 const selItems = () => [...selK].map(x => { const [rid, k] = x.split('|'); return findF(rid, k); }).filter(x => x.f);
 const emp = id => (appData.employees || []).find(x => x.id === id) || null;
@@ -30673,15 +30721,16 @@ function centerBody() {
   const cnt = t => all.reduce((n, r) => n + r.files.filter(f => match(f, t)).length, 0);
   const q = cQ.trim().toLowerCase(), N = awNum();
   const rows = all.map(r => ({ r, fs: r.files.filter(f => match(f, cTab)) }))
-    .filter(x => x.fs.length && (!q || [x.r.uname, x.r.subj, x.r.note, ...x.r.files.map(f => f.name)].join(' ').toLowerCase().includes(q)));
+    .filter(x => x.fs.length && (!cU || x.r.uid === cU) && (!q || [x.r.uname, x.r.subj, x.r.note, ...x.r.files.map(f => f.name)].join(' ').toLowerCase().includes(q)));
   /* תיקייה לכל משתמש */
   const fold = new Map();
   rows.forEach(x => { if (!fold.has(x.r.uid)) fold.set(x.r.uid, []); fold.get(x.r.uid).push(x); });
-  const T = [['p', 'ממתינים לבדיקה'], ['aw', 'תקינים – ממתינים למסירה'], ['ok', 'תקינים'], ['rej', 'נדחו'], ['ext', 'בקשות לימים נוספים'], ['dl', 'ממתינים לאישור הורדה'], ['all', 'הכל']];
+  const T = [['p', 'ממתינים לבדיקה'], ['aw', 'תקינים – ממתינים למסירה'], ['ok', 'תקינים'], ['rej', 'נדחו'], ['ext', 'בקשות לימים נוספים'], ['dl', 'ממתינים לאישור הורדה'], ['fin', 'הטיפול הסתיים (הורד)'], ['all', 'הכל']];
   /* ניקוי בחירה של קבצים שכבר לא קיימים */
   [...selK].forEach(x => { const [rid, k] = x.split('|'); if (!findF(rid, k).f) selK.delete(x); });
   return `<div class="lgd-tb">${T.map(([k, n]) => `<button type="button" data-a="tab" data-t="${k}" class="${cTab === k ? 'on' : ''}${(k === 'aw' || k === 'ext') && cnt(k) ? ' aw' : ''}">${n} (${cnt(k)})</button>`).join('')}
       <input type="search" id="lgdQ" placeholder="חיפוש לפי שם משתמש, נושא או קובץ" value="${E(cQ)}"></div>
+    ${cU ? `<div class="lgpp-flt"><i class="fa-solid fa-filter"></i> מוצגים רק המסמכים של <b>${E(empName(cU) || (LD().reqs.find(r => r.uid === cU) || {}).uname || '')}</b><button type="button" data-a="nocu"><i class="fa-solid fa-xmark"></i> הצגת כל המשתמשים</button></div>` : ''}
     ${bulkBar(rows)}
     ${fold.size ? [...fold.entries()].map(([id, list]) => {
       const e = emp(id), nm = (e && e.name) || list[0].r.uname || 'משתמש', allF = LD().reqs.filter(r => r.uid === id).flatMap(r => r.files);
@@ -30827,21 +30876,22 @@ function fileRow(r, f, num) {
 let cSig = '';
 function renderCenter(force) {
   const o = $('lgdCenter'); if (!o) return;
-  const s = JSON.stringify(LD().reqs) + cTab + cQ + JSON.stringify(form) + [...closedF].join() + '|' + [...selK].join() + JSON.stringify((appData.employees || []).map(e => e.email || ''));
+  const s = JSON.stringify(LD().reqs) + cTab + cQ + '|' + cU + JSON.stringify(form) + [...closedF].join() + '|' + [...selK].join() + JSON.stringify((appData.employees || []).map(e => e.email || ''));
   if (!force && s === cSig) return; cSig = s;
   const bd = o.querySelector('.lgd-bd'), st = bd.scrollTop, qf = document.activeElement && document.activeElement.id === 'lgdQ';
   cmSeen = []; bd.innerHTML = centerBody(); bd.scrollTop = st; try { cmMark(); } catch (e) { }
+  if (cTab === 'fin') try { finMark(cU); } catch (e) { }
   if (qf) { const q = $('lgdQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); }
   const fk = o.querySelector('input[name=lgdK]');
   if (fk) { const sw = () => { const v = o.querySelector('input[name=lgdK]:checked').value; $('lgdUrl').hidden = v !== 'link'; $('lgdFile').hidden = v !== 'file'; }; o.querySelectorAll('input[name=lgdK]').forEach(x => x.onchange = sw); sw(); }
   const mo = $('lgdMailOn'); if (mo) { const sw2 = () => { $('lgdMailBox').hidden = !mo.checked; }; mo.onchange = sw2; sw2(); }
 }
-function openCenter(tab) {
+function openCenter(tab, upId) {
   if (!isRv(ME())) return;
-  if (tab) cTab = tab; form = null; cSig = '';
+  if (tab) cTab = tab; cU = upId || ''; form = null; cSig = '';
   const o = dlg('lgdCenter', '', 'fa-inbox', 'מסמכים שהועלו ממסך הכניסה', 'תיקייה לכל משתמש · בדיקה, דחייה עם סיבה, אישור, מסירה ושליחה לאימייל', '');
   /* כפתור מחשבון – רק במרכז הבדיקה (למי שמורשה לצפות ולאשר) */
-  o.querySelector('.lgd-hd .x').insertAdjacentHTML('beforebegin', `<button type="button" class="lgd-calc" id="lgdCalcBtn" title="מחשבון"><i class="fa-solid fa-calculator"></i> מחשבון</button>`);
+  o.querySelector('.lgd-hd .x').insertAdjacentHTML('beforebegin', `<button type="button" class="lgd-calc" data-ppopen="1" title="הגדרת התראות קופצות ובועיות לפי משתמש"><i class="fa-solid fa-sliders"></i> התראות ובועיות</button><button type="button" class="lgd-calc" id="lgdCalcBtn" title="מחשבון"><i class="fa-solid fa-calculator"></i> מחשבון</button>`);
   $('lgdCalcBtn').addEventListener('click', e => {
     e.stopPropagation();
     if (!isRv(ME())) return;
@@ -30984,6 +31034,7 @@ async function onCenterClick(e) {
   if (a === 'fold') { if (e.target.closest('[data-a="mail"]')) return; const id = b.dataset.u; closedF.has(id) ? closedF.delete(id) : closedF.add(id); return renderCenter(); }
   if (a === 'mail') { e.stopPropagation(); return mailDlg(b.dataset.u); }
   if (a === 'tab') { cTab = b.dataset.t; form = null; return renderCenter(); }
+  if (a === 'nocu') { cU = ''; form = null; return renderCenter(); }
   if (a === 'cancel') { form = null; return renderCenter(); }
   if (a === 'view') { if (f) { fileOpen(f.fid); if (r && !r.seenR.includes(W.id)) { r.seenR.push(W.id); save(); } } return; }
   if (a === 'lview') { if (f && f.deliv && f.deliv.fid) fileOpen(f.deliv.fid); return; }
@@ -31064,20 +31115,29 @@ async function onCenterClick(e) {
 let notified = new Set(), notifiedConf = new Set(), loginPopDone = '';
 function reviewerPop(onlyNew) {
   const u = ME(); if (!isRv(u)) return;
-  const pend = [], conf = [];
+  const okM = new Map(), ok = id => { if (!okM.has(id)) okM.set(id, ppAllow(u.id, id)); return okM.get(id); };
+  const pend = [], conf = [], muted = new Set();
   LD().reqs.forEach(r => r.files.forEach(f => {
-    if (f.st === 'p' && (!onlyNew || !notified.has(f.k))) pend.push({ r, f });
-    if (f.deliv && f.deliv.conf && !f.deliv.seenBy && f.deliv.by === u.id && !notifiedConf.has(f.k)) conf.push({ r, f });
+    if (f.st === 'p' && (!onlyNew || !notified.has(f.k))) { if (ok(r.uid)) pend.push({ r, f }); else muted.add(r.uid); }
+    if (f.deliv && f.deliv.conf && !f.deliv.seenBy && f.deliv.by === u.id && !notifiedConf.has(f.k) && ok(r.uid)) conf.push({ r, f });
   }));
-  LD().reqs.forEach(r => r.files.forEach(f => { if (f.st === 'p') notified.add(f.k); }));
-  const aw = onlyNew ? 0 : awCount();
+  /* קבצים של משתמש שההתראה עליו מושהית/מוגבלת בזמן לא מסומנים כ"הוצגו" – כשהזמן יעבור הם יקפצו */
+  LD().reqs.forEach(r => r.files.forEach(f => { if (f.st === 'p' && ok(r.uid)) notified.add(f.k); }));
+  const aw = onlyNew ? 0 : awList().filter(x => ok(x.r.uid)).length;
   if (!pend.length && !conf.length && !aw) return;
+  if (onlyNew && !pend.length && $('lgdRvPop')) return;   /* החלון כבר פתוח – לא מציירים אותו מחדש ולא מאבדים את הרשימה */
+  ppShown(u.id, [...new Set([...pend, ...conf].map(x => x.r.uid).concat(onlyNew ? [] : awList().filter(x => ok(x.r.uid)).map(x => x.r.uid)))]);
   if ($('lgdCenter')) { conf.forEach(({ f }) => { notifiedConf.add(f.k); f.deliv.seenBy = true; }); if (conf.length) save(); renderCenter(); if (pend.length) note(`📥 הועלו ${pend.length} מסמכים חדשים ממסך הכניסה`); return; }
+  const grp = new Map(); pend.forEach(x => { if (!grp.has(x.r.uid)) grp.set(x.r.uid, []); grp.get(x.r.uid).push(x); });
+  const gHtml = [...grp.entries()].map(([id, list]) => `<div class="lgpp-g"><div class="lgpp-gh"><i class="fa-solid fa-folder-open"></i><b>${E(upName(id, list[0].r))}</b><span class="lgd-cn p">${list.length}</span></div>
+      ${list.slice(0, 8).map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>${E(r.subj)} · ${fmt(r.at)}</small></div><button type="button" class="lgp-btn o s" data-v="${E(f.fid)}"><i class="fa-solid fa-eye"></i> צפייה</button><button type="button" class="lgp-btn o s" data-dv="${E(f.fid)}" data-dn="${E(f.name)}" title="הורדת הקובץ"><i class="fa-solid fa-download"></i> הורדה</button>${edBox(f)}</div>`).join('')}
+      ${list.length > 8 ? `<div class="lgp-empty">ועוד ${list.length - 8}...</div>` : ''}${ppQuick(id, list[0].r)}</div>`).join('');
   dlg('lgdRvPop', 'sm', 'fa-bell', !pend.length ? (aw && !conf.length ? 'קבצים ממתינים למסירה' : 'עדכונים ממשתמשי ההעלאה') : onlyNew ? 'מסמכים חדשים הועלו ממסך הכניסה' : 'מסמכים ממתינים לבדיקה', '',
-    (pend.length ? `<div style="font-weight:800;margin-bottom:6px">${pend.length} קבצים ממתינים לבדיקה:</div>` + pend.slice(0, 12).map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>${E(r.uname)} · ${E(r.subj)} · ${fmt(r.at)}</small></div><button type="button" class="lgp-btn o s" data-v="${E(f.fid)}"><i class="fa-solid fa-eye"></i> צפייה</button><button type="button" class="lgp-btn o s" data-dv="${E(f.fid)}" data-dn="${E(f.name)}" title="הורדת הקובץ"><i class="fa-solid fa-download"></i> הורדה</button>${edBox(f)}</div>`).join('') + (pend.length > 12 ? `<div class="lgp-empty">ועוד ${pend.length - 12}...</div>` : '') : '')
+    (pend.length ? `<div style="font-weight:800;margin-bottom:6px">${pend.length} קבצים ממתינים לבדיקה:</div>` + gHtml : '')
     + (aw ? `<div style="font-weight:800;margin:10px 0 6px;color:#92400e"><i class="fa-solid fa-hourglass-half"></i> ${aw} קבצים תקינים ממתינים למסירה ושליחה למשתמש</div>` : '')
     + (conf.length ? `<div style="font-weight:800;margin:10px 0 6px;color:#065f46">בקשות שטופלו (הקובץ הורד):</div>` + conf.map(({ r, f }) => `<div style="font-size:13px;padding:4px 0">✅ ${E(r.uname)} הוריד/ה את ${f.deliv.kind === 'link' ? 'הקישור' : '"' + E(f.deliv.fname || dFiles(f.deliv).map(x => x.fname).join(', ')) + '"'} (${fmt(f.deliv.conf)}) – הבקשה טופלה${f.deliv.del ? ' והקובץ נמחק' : ''}</div>`).join('') : '')
-    + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="lgp-btn" data-go="1"><i class="fa-solid fa-inbox"></i> פתיחה לבדיקה</button><button type="button" class="lgp-btn o" data-close="1">אחר כך</button></div>`,
+    + (muted.size ? `<div class="lgpp-mt"><i class="fa-solid fa-bell-slash"></i> יש גם מסמכים מ: ${[...muted].map(id => E(upName(id))).join(', ')} – ההתראה עליהם מושתקת / מוגבלת בזמן לפי ההגדרות (הם מופיעים בבועיות ובמרכז המסמכים)</div>` : '')
+    + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="lgp-btn" data-go="1"><i class="fa-solid fa-inbox"></i> פתיחה לבדיקה</button><button type="button" class="lgp-btn o" data-close="1">אחר כך</button><button type="button" class="lgp-btn o" data-ppopen="1"><i class="fa-solid fa-sliders"></i> הגדרות התראות ובועיות</button></div>`,
     () => { conf.forEach(({ f }) => { notifiedConf.add(f.k); f.deliv.seenBy = true; }); if (conf.length) save(); }
   ).addEventListener('click', e => {
     const v = e.target.closest('[data-v]'); if (v) return fileOpen(v.dataset.v);
@@ -31122,8 +31182,10 @@ function hdrBtn() {
     b = $('lgdHdrBtn'); b.onclick = () => openCenter(pendCount() ? 'p' : extCount() ? 'ext' : awCount() ? 'aw' : 'all');
   }
   const show = isRv(ME()); b.style.display = show ? '' : 'none';
-  const n = show ? pendCount() + extCount() : 0, bd = b.querySelector('.bd'); bd.hidden = !n; bd.textContent = n > 99 ? '99+' : n;
-  const w = show ? awCount() : 0, b2 = b.querySelector('.bd2'); b2.hidden = !w; b2.textContent = w > 99 ? '99+' : w;
+  const tot = show && bsCfg().total;
+  const n = show ? pendCount() + extCount() : 0, bd = b.querySelector('.bd'); bd.hidden = !n || !tot; bd.textContent = n > 99 ? '99+' : n;
+  const w = show ? awCount() : 0, b2 = b.querySelector('.bd2'); b2.hidden = !w || !tot; b2.textContent = w > 99 ? '99+' : w;
+  try { chips(show); } catch (e) { console.warn('lgd chips', e); }
   b.title = `מסמכים שהועלו ממסך הכניסה · ${n} ממתינים לבדיקה · ${w} תקינים ממתינים למסירה`;
 }
 
@@ -31149,7 +31211,7 @@ function adminCard() {
       <label class="text-sm font-bold flex items-center gap-2 my-1"><i class="fa-solid fa-calendar-days text-red-600"></i> ימים לתיקון אחרי דחייה (ברירת מחדל): <input type="number" id="lgdA-fd" data-fd="1" min="1" max="365" value="${fixDays()}" style="width:80px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px"></label>
       <label class="text-sm font-bold flex flex-wrap items-center gap-2 my-1"><i class="fa-solid fa-link text-indigo-600"></i> כתובת המערכת (לקישור שנשלח באימייל): <input type="url" id="lgdA-url" data-url="1" dir="ltr" value="${E(d.appUrl || '')}" placeholder="${E(appUrl() || 'https://...')}" style="min-width:260px;flex:1;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:400"></label>
       <p class="text-xs text-gray-500">משתמש שמסומן "העלאה בלבד" יראה אחרי ההתחברות רק מסך להעלאת קבצי PDF / Word – בלי גישה למערכת. מנהל המערכת ומי שמסומן "צפייה ובדיקה" יקבלו התראה אחרי ההתחברות, יוכלו לצפות במסמכים, לדחות עם סיבה או לאשר, ולמסור למשתמש קישור לצפייה או קובץ מאושר (המשתמש חייב לאשר הורדה – ואז הגישה נחסמת). לשני הסוגים מתווספת אוטומטית הרשאת העלאת קבצים.</p></div>
-      <button type="button" data-open="1" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-inbox"></i> מרכז המסמכים${pc ? ` <span class="bg-red-600 text-white rounded-full px-2 text-xs" title="ממתינים לבדיקה">${pc}</span>` : ''}${ac ? ` <span class="bg-amber-500 text-white rounded-full px-2 text-xs" title="תקינים ממתינים למסירה">${ac}</span>` : ''}</button></div>
+      <div class="flex flex-wrap gap-2"><button type="button" data-ppopen="1" class="bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-sliders"></i> התראות קופצות ובועיות לפי משתמש</button><button type="button" data-open="1" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-inbox"></i> מרכז המסמכים${pc ? ` <span class="bg-red-600 text-white rounded-full px-2 text-xs" title="ממתינים לבדיקה">${pc}</span>` : ''}${ac ? ` <span class="bg-amber-500 text-white rounded-full px-2 text-xs" title="תקינים ממתינים למסירה">${ac}</span>` : ''}</button></div></div>
     ${emps.length ? `<div class="overflow-x-auto"><table><thead><tr><th>עובד</th><th>שם משתמש</th><th>תפקיד</th><th class="c">העלאה בלבד ממסך הכניסה</th><th class="c">צפייה ובדיקת מסמכים</th><th>אימייל (לשליחת קבצים)</th></tr></thead><tbody>
       ${emps.map(e => `<tr${e.active === false ? ' style="opacity:.55"' : ''}><td class="font-semibold">${E(e.name)}</td><td dir="ltr" style="text-align:right">@${E(e.username || '')}</td><td>${E(e.roleTitle || '')}</td>
         <td class="c"><input type="checkbox" id="lgdA-up-${E(e.id)}" data-lg="up" data-id="${E(e.id)}" ${d.up.includes(e.id) || e.uploadOnly === true ? 'checked' : ''}></td>
@@ -31228,7 +31290,7 @@ function tick() {
 const _ea = window.enterApp;
 if (typeof _ea === 'function') window.enterApp = function () { try { lock(isUp(ME())); } catch (e) { } const r = _ea.apply(this, arguments); try { tick(); } catch (e) { console.warn('lgd', e); } return r; };
 const _lo = window.logout;
-if (typeof _lo === 'function') window.logout = function () { hidePortal(); lock(false); form = null; loginPopDone = ''; ['lgdCenter', 'lgdRvPop', 'lgdUpPop', 'lgdCxPop', 'lgdExtPop', 'lgdMail', 'lgdDonePop'].forEach(i => $(i)?.remove()); return _lo.apply(this, arguments); };
+if (typeof _lo === 'function') window.logout = function () { hidePortal(); lock(false); form = null; loginPopDone = ''; ['lgdCenter', 'lgdRvPop', 'lgdUpPop', 'lgdCxPop', 'lgdExtPop', 'lgdMail', 'lgdDonePop', 'lgdPpDlg'].forEach(i => $(i)?.remove()); try { chips(false); } catch (e) { } return _lo.apply(this, arguments); };
 const _ai = window.admPanelsInit;
 if (typeof _ai === 'function') window.admPanelsInit = function () { const r = _ai.apply(this, arguments); try { adminCard.__s = ''; adminCard(); } catch (e) { console.warn('lgd admin', e); } return r; };
 const _st = window.switchTab;
@@ -31418,6 +31480,234 @@ async function onCenterClickX(e) {
   return false;
 }
 setInterval(() => { try { const u = ME(), ls = $('loginScreen'), inApp = u && ls && ls.classList.contains('hidden'); if (!inApp) return; if (isUp(u) && $('lgpPortal') && !$('lgpPortal').hidden) cmPopUp(); else if (isRv(u)) cmPopRv(); } catch (e) { console.warn('lgd cm', e); } }, 1500);
+
+/* ======================================================================
+   6) התראות קופצות לפי משתמש מעלה + בועיות לפי משתמש וסוג טיפול
+   - מנהל מערכת קובע ברירת מחדל לכל משתמש מעלה (חלה על כל המטפלים)
+   - כל מטפל (צפייה ובדיקה) יכול לקבוע לעצמו הגדרה אחרת
+   - מצבים: להמשיך להקפיץ / להקפיץ פעם ב-X זמן / להשהות ל-X זמן / לא להקפיץ
+   ====================================================================== */
+const PP_UNITS = [['h', 'שעות'], ['d', 'ימים'], ['w', 'שבועות'], ['m', 'חודשים'], ['y', 'שנים']];
+const PP_MODES = [['always', 'להמשיך להקפיץ (בכל כניסה ובכל העלאה)'], ['every', 'להקפיץ לכל היותר פעם ב-…'], ['snooze', 'להשהות ל-… ואז לחזור להקפיץ'], ['never', 'לא להקפיץ יותר']];
+const unitTxt = u => (PP_UNITS.find(x => x[0] === u) || PP_UNITS[1])[1];
+const addP = (ms, n, u) => { const d = new Date(ms); n = Math.max(1, Math.round(+n) || 1);
+  if (u === 'h') return ms + n * 36e5; if (u === 'w') return ms + n * 7 * 864e5; if (u === 'm') { d.setMonth(d.getMonth() + n); return d.getTime(); } if (u === 'y') { d.setFullYear(d.getFullYear() + n); return d.getTime(); } return ms + n * 864e5; };
+function PP() {
+  const d = LD(); if (!d.pp || typeof d.pp !== 'object') d.pp = {};
+  ['def', 'me', 'seen'].forEach(k => { if (!d.pp[k] || typeof d.pp[k] !== 'object') d.pp[k] = {}; });
+  return d.pp;
+}
+const okPref = p => !!(p && typeof p === 'object' && PP_MODES.some(m => m[0] === p.m));
+/* ההגדרה שחלה בפועל: אישית למשתמש → אישית כללית → ברירת מחדל של המנהל למשתמש → ברירת מחדל כללית → להקפיץ */
+function ppGet(rv, up) {
+  const P = PP(), mine = P.me[rv] || {};
+  if (okPref(mine[up])) return Object.assign({ src: 'me' }, mine[up]);
+  if (okPref(mine['*'])) return Object.assign({ src: 'me*' }, mine['*']);
+  if (okPref(P.def[up])) return Object.assign({ src: 'def' }, P.def[up]);
+  if (okPref(P.def['*'])) return Object.assign({ src: 'def*' }, P.def['*']);
+  return { m: 'always', n: 1, u: 'd', src: 'sys' };
+}
+function ppAllow(rv, up) {
+  const p = ppGet(rv, up), now = Date.now();
+  if (p.m === 'never') return false;
+  if (p.m === 'snooze') return !(p.at && addP(Date.parse(p.at), p.n, p.u) > now);
+  if (p.m === 'every') { const last = ((PP().seen[rv] || {})[up]); return !(last && addP(Date.parse(last), p.n, p.u) > now); }
+  return true;
+}
+function ppShown(rv, ups) {
+  if (!ups.length) return; const P = PP(); P.seen[rv] = P.seen[rv] || {}; const t = nowIso();
+  ups.forEach(id => { P.seen[rv][id] = t; }); save();
+}
+function ppDesc(p) {
+  if (!p || p.m === 'always') return 'מקפיץ תמיד';
+  if (p.m === 'never') return 'לא מקפיץ';
+  if (p.m === 'every') return `פעם ב-${p.n} ${unitTxt(p.u)}`;
+  if (p.m === 'snooze') { const until = p.at ? addP(Date.parse(p.at), p.n, p.u) : 0; return until > Date.now() ? `מושהה עד ${fmt(new Date(until).toISOString())}` : 'ההשהיה הסתיימה – מקפיץ'; }
+  return '';
+}
+const canDef = () => { const u = ME(); return isAdm(u) || (typeof can === 'function' && can('emp_manage')); };
+function upName(id, r) { const n = empName(id); if (n) return n; const rq = r || LD().reqs.find(x => x.uid === id); return (rq && rq.uname) || (id === '*' ? 'כל המשתמשים' : 'משתמש'); }
+function upList() {
+  const ids = new Set(); const d = LD();
+  d.up.forEach(id => ids.add(id)); (appData.employees || []).forEach(e => { if (e.uploadOnly === true) ids.add(e.id); }); d.reqs.forEach(r => ids.add(r.uid));
+  return [...ids].filter(Boolean).map(id => ({ id, name: upName(id) })).sort((a, b) => a.name.localeCompare(b.name, 'he'));
+}
+function ppSave(scope, rv, up, pref) {
+  const P = PP(), tgt = scope === 'def' ? P.def : (P.me[rv] = P.me[rv] || {});
+  if (!pref || pref.m === 'inh') delete tgt[up];
+  else { const n = Math.min(999, Math.max(1, Math.round(+pref.n) || 1)); tgt[up] = { m: pref.m, n, u: pref.u || 'd' }; if (pref.m === 'snooze') tgt[up].at = nowIso(); }
+  if (pref && (pref.m === 'always' || pref.m === 'every') && P.seen[rv]) delete P.seen[rv][up];
+  log(`העלאת מסמכים: ${scope === 'def' ? 'ברירת מחדל להתראות' : 'הגדרת התראות אישית של ' + ((ME() || {}).name || '')} על ${upName(up)} – ${pref && pref.m !== 'inh' ? ppDesc(tgt[up]) : 'לפי ברירת המחדל'}`);
+  save();
+}
+const modeOpts = (v, inh) => (inh ? `<option value="inh" ${!v ? 'selected' : ''}>${inh}</option>` : '') + PP_MODES.map(([k, l]) => `<option value="${k}" ${v && v.m === k ? 'selected' : ''}>${l}</option>`).join('');
+const unitOpts = v => PP_UNITS.map(([k, l]) => `<option value="${k}" ${(v && v.u || 'd') === k ? 'selected' : ''}>${l}</option>`).join('');
+function ppFields(v, inh) {
+  const need = v && (v.m === 'every' || v.m === 'snooze');
+  return `<select data-pq="m">${modeOpts(v, inh)}</select><span class="lgpp-nu"${need ? '' : ' hidden'}><input type="number" data-pq="n" min="1" max="999" value="${E((v && v.n) || 1)}"><select data-pq="u">${unitOpts(v)}</select></span>`;
+}
+/* טופס מהיר בתוך החלון הקופץ – לכל משתמש מעלה */
+function ppQuick(id, r) {
+  const u = ME(); if (!u) return '';
+  const eff = ppGet(u.id, id), mine = (PP().me[u.id] || {})[id];
+  return `<details class="lgpp-q"><summary><i class="fa-solid fa-bell"></i> התראות על ${E(upName(id, r))}: <b>${E(ppDesc(eff))}</b>${eff.src.startsWith('def') ? ' <small>(ברירת מחדל)</small>' : ''}</summary>
+    <div class="lgpp-f" data-ppu="${E(id)}">${ppFields(mine || eff)}
+      ${canDef() ? `<label class="lgpp-ck"><input type="checkbox" data-pq="def"> לשמור כברירת מחדל לכל המטפלים</label>` : ''}
+      <button type="button" class="lgp-btn s" data-ppsave="1"><i class="fa-solid fa-floppy-disk"></i> שמירה</button></div></details>`;
+}
+const readF = box => ({ m: box.querySelector('[data-pq=m]').value, n: (box.querySelector('[data-pq=n]') || {}).value, u: (box.querySelector('[data-pq=u]') || {}).value });
+document.addEventListener('change', e => {
+  const m = e.target.closest && e.target.closest('[data-pq=m]'); if (!m) return;
+  const nu = m.parentElement.querySelector('.lgpp-nu'); if (nu) nu.hidden = !['every', 'snooze'].includes(m.value);
+}, true);
+document.addEventListener('click', e => {
+  if (!e.target.closest) return;
+  if (e.target.closest('[data-ppopen]')) { e.preventDefault(); e.stopPropagation(); return ppDlg(); }
+  const sv = e.target.closest('[data-ppsave]'); if (!sv) return;
+  e.preventDefault(); e.stopPropagation();
+  const box = sv.closest('[data-ppu]'), u = ME(); if (!box || !u) return;
+  const def = box.querySelector('[data-pq=def]');
+  ppSave(def && def.checked ? 'def' : 'me', u.id, box.dataset.ppu, readF(box));
+  note(`✅ נשמר: התראות על ${upName(box.dataset.ppu)} – ${ppDesc(ppGet(u.id, box.dataset.ppu))}`);
+  const d = sv.closest('details'); if (d) { const s = d.querySelector('summary b'); if (s) s.textContent = ppDesc(ppGet(u.id, box.dataset.ppu)); d.open = false; }
+}, true);
+
+/* ---------- בועיות: סוגי טיפול ---------- */
+const BT = [
+  { k: 'p', l: 'הועלו – ממתינים לבדיקה', ic: 'fa-cloud-arrow-up', bg: '#dc2626', fg: '#ffffff', on: true },
+  { k: 'ext', l: 'בקשה לימים נוספים', ic: 'fa-calendar-plus', bg: '#7c3aed', fg: '#ffffff', on: true },
+  { k: 'aw', l: 'בטיפול – תקין, ממתין למסירה', ic: 'fa-screwdriver-wrench', bg: '#f59e0b', fg: '#ffffff', on: true },
+  { k: 'dl', l: 'נמסר – ממתין להורדת המשתמש', ic: 'fa-paper-plane', bg: '#0284c7', fg: '#ffffff', on: true },
+  { k: 'fin', l: 'הטיפול הסתיים – המשתמש הוריד', ic: 'fa-circle-check', bg: '#059669', fg: '#ffffff', on: true },
+  { k: 'rej', l: 'נדחה – ממתין לתיקון מהמשתמש', ic: 'fa-rotate-left', bg: '#64748b', fg: '#ffffff', on: false }
+];
+const ICONS = ['fa-cloud-arrow-up', 'fa-hourglass-half', 'fa-calendar-plus', 'fa-screwdriver-wrench', 'fa-paper-plane', 'fa-circle-check', 'fa-rotate-left', 'fa-bell', 'fa-file-lines', 'fa-inbox', 'fa-star', 'fa-flag', 'fa-bolt', 'fa-user'];
+const BS_DEF = { shape: 'pill', size: 'm', name: true, icon: true, total: false, ty: {}, us: {} };
+function BS() { const d = LD(); if (!d.bs || typeof d.bs !== 'object') d.bs = {}; return d.bs; }
+/* ההגדרות שחלות: אישיות של המטפל, אחרת ברירת המחדל של המנהל, אחרת ברירת המחדל של המערכת */
+function bsCfg(scope) {
+  const u = ME() || {}, B = BS();
+  const src = scope === 'def' ? B._def : scope === 'me' ? (B[u.id] || B._def) : (B[u.id] || B._def);
+  const c = Object.assign({}, BS_DEF, src || {}); c.ty = Object.assign({}, (src && src.ty) || {}); c.us = Object.assign({}, (src && src.us) || {});
+  return c;
+}
+const tyS = (c, k) => { const b = BT.find(x => x.k === k), o = c.ty[k] || {}; return { l: o.l || b.l, ic: o.ic || b.ic, bg: o.bg || b.bg, fg: o.fg || b.fg, on: o.on == null ? b.on : !!o.on }; };
+const PAL = ['#4f46e5', '#0891b2', '#be185d', '#15803d', '#b45309', '#7c3aed', '#0f766e', '#9333ea', '#c2410c', '#1d4ed8'];
+const usS = (c, id) => { const o = c.us[id] || {}, i = upList().findIndex(x => x.id === id); return { bg: o.bg || PAL[(i < 0 ? 0 : i) % PAL.length], fg: o.fg || '#ffffff', on: o.on == null ? true : !!o.on, ty: o.ty || {} }; };
+function finSeen(rv) { const d = LD(); if (!d.fs || typeof d.fs !== 'object') d.fs = {}; d.fs[rv] = arr(d.fs[rv]); return d.fs[rv]; }
+function finMark(upId) {
+  const u = ME(); if (!u) return; const L = finSeen(u.id); let ch = false;
+  LD().reqs.forEach(r => { if (upId && r.uid !== upId) return; r.files.forEach(f => { if (f.deliv && f.deliv.conf && !L.includes(f.k)) { L.push(f.k); ch = true; } }); });
+  if (ch) { LD().fs[u.id] = L.slice(-600); save(); hdrBtn(); }
+}
+const bMatch = (r, f, k, fs) => k === 'p' ? f.st === 'p' : k === 'ext' ? f.st === 'rej' && extPend(f) : k === 'aw' ? f.st === 'ok' && !f.deliv
+  : k === 'dl' ? !!(f.deliv && !f.deliv.conf) : k === 'fin' ? !!(f.deliv && f.deliv.conf) && !fs.includes(f.k) : k === 'rej' ? f.st === 'rej' && !extPend(f) && !fixedBy(r, f) && !f.gone : false;
+function bCounts() {
+  const u = ME() || {}, fs = finSeen(u.id), m = new Map();
+  LD().reqs.forEach(r => r.files.forEach(f => BT.forEach(t => { if (bMatch(r, f, t.k, fs)) { if (!m.has(r.uid)) m.set(r.uid, { r, c: {} }); const o = m.get(r.uid).c; o[t.k] = (o[t.k] || 0) + 1; } })));
+  return m;
+}
+const SZ = { s: [10.5, '2px 7px', 16], m: [12, '3px 9px', 19], l: [13.5, '4px 11px', 22] }, RAD = { pill: '999px', round: '8px', square: '3px' };
+function chipHtml(c, id, r, counts, demo) {
+  const us = usS(c, id), sz = SZ[c.size] || SZ.m, rad = RAD[c.shape] || RAD.pill;
+  const parts = BT.map(t => { const n = counts[t.k] || 0, s = tyS(c, t.k); if (!n || !s.on) return ''; const ov = us.ty[t.k] || {};
+    return `<span class="lgpp-ct" data-ct="${t.k}" title="${E(s.l)}: ${n}" style="background:${E(ov.bg || s.bg)};color:${E(ov.fg || s.fg)};border-radius:${rad};min-width:${sz[2]}px;height:${sz[2]}px">${c.icon ? `<i class="fa-solid ${E(s.ic)}"></i>` : ''}${n > 99 ? '99+' : n}</span>`; }).join('');
+  if (!parts || !us.on) return '';
+  return `<span class="lgpp-chip" ${demo ? '' : `data-cu="${E(id)}"`} style="font-size:${sz[0]}px;border-radius:${rad};border-color:${E(us.bg)}">${c.name ? `<span class="lgpp-nm" style="background:${E(us.bg)};color:${E(us.fg)};border-radius:${rad};padding:${sz[1]}">${E(upName(id, r))}</span>` : `<span class="lgpp-nm" style="background:${E(us.bg)};color:${E(us.fg)};border-radius:${rad};padding:${sz[1]}" title="${E(upName(id, r))}"><i class="fa-solid fa-user"></i></span>`}${parts}</span>`;
+}
+let chipSig = '';
+function chips(show) {
+  let bar = $('lgdChips');
+  const hdr = document.querySelector('body>header');
+  if (!bar) { if (!hdr || !show) return; hdr.insertAdjacentHTML('beforeend', '<div id="lgdChips" hidden></div>'); bar = $('lgdChips'); bar.addEventListener('click', onChip); }
+  if (!show) { bar.hidden = true; bar.innerHTML = ''; chipSig = ''; return; }
+  const c = bsCfg(), m = bCounts();
+  const sig = JSON.stringify([c, [...m.entries()].map(([k, v]) => [k, v.c]), upList().map(x => x.name)]);
+  if (sig === chipSig) return; chipSig = sig;
+  const html = [...m.entries()].sort((a, b) => upName(a[0], a[1].r).localeCompare(upName(b[0], b[1].r), 'he')).map(([id, v]) => chipHtml(c, id, v.r, v.c)).join('');
+  bar.innerHTML = html ? `<span class="lgpp-lb"><i class="fa-solid fa-inbox"></i> מסמכים לפי משתמש:</span>${html}<button type="button" class="lgpp-gear" data-ppopen="1" title="הגדרת צבעים ונראות הבועיות"><i class="fa-solid fa-sliders"></i></button>` : '';
+  bar.hidden = !html;
+}
+function onChip(e) {
+  const ch = e.target.closest('[data-cu]'); if (!ch) return;
+  const ct = e.target.closest('[data-ct]'), id = ch.dataset.cu, k = ct ? ct.dataset.ct : '';
+  const tab = k || (() => { const v = (bCounts().get(id) || {}).c || {}; return ['p', 'ext', 'aw', 'dl', 'fin', 'rej'].find(x => v[x]) || 'all'; })();
+  openCenter(tab, id);
+}
+
+/* ---------- חלון ההגדרות: התראות קופצות + נראות הבועיות ---------- */
+let ppTab = 'pop', bsScope = 'me';
+function ppBody() {
+  const u = ME() || {}, P = PP(), mine = P.me[u.id] || {}, adm = canDef(), L = upList();
+  const tabs = `<div class="lgd-tb"><button type="button" data-pt="pop" class="${ppTab === 'pop' ? 'on' : ''}"><i class="fa-solid fa-bell"></i> התראות קופצות</button><button type="button" data-pt="bs" class="${ppTab === 'bs' ? 'on' : ''}"><i class="fa-solid fa-palette"></i> צבעים ונראות הבועיות</button></div>`;
+  if (ppTab === 'pop') {
+    const row = (id, nm) => { const eff = ppGet(u.id, id), last = (P.seen[u.id] || {})[id];
+      return `<tr><td class="font-semibold">${E(nm)}${id === '*' ? '<div class="lgpp-sm">חל על כל משתמש שאין לו הגדרה משלו</div>' : ''}</td>
+        <td><div class="lgpp-f" data-ppu="${E(id)}" data-sc="me">${ppFields(mine[id], id === '*' ? 'לפי ברירת המחדל של המנהל' : 'לפי ההגדרה הכללית / ברירת המחדל')}</div></td>
+        <td>${adm ? `<div class="lgpp-f" data-ppu="${E(id)}" data-sc="def">${ppFields(P.def[id], id === '*' ? 'להמשיך להקפיץ (ברירת המחדל של המערכת)' : 'לפי ברירת המחדל הכללית')}</div>` : `<span class="lgpp-sm">${E(okPref(P.def[id]) ? ppDesc(P.def[id]) : '—')}</span>`}</td>
+        <td><b class="lgpp-eff">${E(ppDesc(eff))}</b>${last ? `<div class="lgpp-sm">הוקפץ לאחרונה: ${fmt(last)}</div>` : ''}</td></tr>`; };
+    return tabs + `<p class="lgpp-sm" style="margin:4px 0 10px">קובעים לכל משתמש מעלה האם החלון יקפוץ אחרי הכניסה ובכל העלאה חדשה. <b>ההגדרה שלי</b> גוברת על <b>ברירת המחדל</b>${adm ? ' שאתה קובע לכל המטפלים' : ' שקבע מנהל המערכת'}. "פעם ב-…" – החלון יקפוץ לכל היותר פעם בפרק הזמן שנבחר; "השהיה" – לא יקפוץ עד שהזמן יעבור ואז יחזור להקפיץ. הבועיות למעלה ממשיכות לספור בכל מקרה.</p>
+      <div class="overflow-x-auto"><table class="lgpp-t"><thead><tr><th>משתמש מעלה</th><th>ההגדרה שלי</th><th>ברירת מחדל לכל המטפלים${adm ? '' : ' (המנהל)'}</th><th>חל עליי בפועל</th></tr></thead><tbody>
+      ${row('*', 'כל המשתמשים (כללי)')}${L.map(x => row(x.id, x.name)).join('')}</tbody></table></div>
+      ${L.length ? '' : '<div class="lgp-empty">עדיין אין משתמשי העלאה</div>'}`;
+  }
+  const c = bsCfg(bsScope), cs = (v, a) => `<input type="color" value="${E(v)}" ${a}>`;
+  const demoCounts = { p: 3, ext: 1, aw: 2, dl: 1, fin: 1, rej: 1 };
+  const prevIds = L.slice(0, 3);
+  return tabs + `<div class="lgpp-scope">${adm ? `<label><input type="radio" name="lgppSc" value="me" ${bsScope === 'me' ? 'checked' : ''}> ההגדרות האישיות שלי</label><label><input type="radio" name="lgppSc" value="def" ${bsScope === 'def' ? 'checked' : ''}> ברירת מחדל לכל המטפלים</label>` : '<b>ההגדרות האישיות שלי</b>'}
+      ${bsScope === 'me' && BS()[u.id] ? `<button type="button" class="lgp-btn o s" data-bs="reset"><i class="fa-solid fa-rotate-left"></i> חזרה לברירת המחדל${adm ? '' : ' של המנהל'}</button>` : ''}</div>
+    <div class="lgpp-prev"><span class="lgpp-sm">תצוגה מקדימה:</span>${(prevIds.length ? prevIds : [{ id: '_demo', name: 'משתמש לדוגמה' }]).map(x => chipHtml(c, x.id, x.id === '_demo' ? { uname: x.name } : null, demoCounts, true)).join('')}</div>
+    <div class="lgpp-gen">
+      <label>צורה <select data-bg="shape">${[['pill', 'עגולה'], ['round', 'מעוגלת'], ['square', 'מרובעת']].map(([k, l]) => `<option value="${k}" ${c.shape === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>גודל <select data-bg="size">${[['s', 'קטן'], ['m', 'בינוני'], ['l', 'גדול']].map(([k, l]) => `<option value="${k}" ${c.size === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label><input type="checkbox" data-bg="name" ${c.name ? 'checked' : ''}> הצגת שם המשתמש</label>
+      <label><input type="checkbox" data-bg="icon" ${c.icon ? 'checked' : ''}> אייקון לכל סוג טיפול</label>
+      <label><input type="checkbox" data-bg="total" ${c.total ? 'checked' : ''}> להציג גם מונה כולל על כפתור תיבת המסמכים</label></div>
+    <h4 class="lgpp-h4">סוגי טיפול – צבע, אייקון ותווית</h4>
+    <div class="overflow-x-auto"><table class="lgpp-t"><thead><tr><th class="c">הצגה</th><th>סוג</th><th>תווית (מופיעה בריחוף)</th><th>אייקון</th><th class="c">רקע</th><th class="c">טקסט</th></tr></thead><tbody>
+    ${BT.map(t => { const s = tyS(c, t.k); return `<tr><td class="c"><input type="checkbox" data-bt="${t.k}" data-p="on" ${s.on ? 'checked' : ''}></td><td><span class="lgpp-ct" style="background:${E(s.bg)};color:${E(s.fg)};border-radius:999px;height:20px;min-width:20px"><i class="fa-solid ${E(s.ic)}"></i>3</span></td>
+      <td><input type="text" data-bt="${t.k}" data-p="l" value="${E(s.l)}" placeholder="${E(t.l)}"></td>
+      <td><select data-bt="${t.k}" data-p="ic">${ICONS.map(i => `<option value="${i}" ${s.ic === i ? 'selected' : ''}>${i.replace('fa-', '')}</option>`).join('')}</select></td>
+      <td class="c">${cs(s.bg, `data-bt="${t.k}" data-p="bg"`)}</td><td class="c">${cs(s.fg, `data-bt="${t.k}" data-p="fg"`)}</td></tr>`; }).join('')}</tbody></table></div>
+    <h4 class="lgpp-h4">לפי משתמש מעלה – צבע השם, הצגה וצבע מיוחד לכל סוג טיפול</h4>
+    <p class="lgpp-sm">משבצת צבע בעמודת סוג טיפול מסומנת = צבע מיוחד למשתמש הזה בסוג הזה. לא מסומנת = הצבע של סוג הטיפול.</p>
+    <div class="overflow-x-auto"><table class="lgpp-t"><thead><tr><th class="c">הצגה</th><th>משתמש</th><th class="c">רקע השם</th><th class="c">טקסט השם</th>${BT.map(t => `<th class="c" title="${E(tyS(c, t.k).l)}"><i class="fa-solid ${E(tyS(c, t.k).ic)}"></i></th>`).join('')}</tr></thead><tbody>
+    ${L.map(x => { const s = usS(c, x.id); return `<tr><td class="c"><input type="checkbox" data-bu="${E(x.id)}" data-p="on" ${s.on ? 'checked' : ''}></td><td class="font-semibold">${E(x.name)}</td>
+      <td class="c">${cs(s.bg, `data-bu="${E(x.id)}" data-p="bg"`)}</td><td class="c">${cs(s.fg, `data-bu="${E(x.id)}" data-p="fg"`)}</td>
+      ${BT.map(t => { const ov = s.ty[t.k]; return `<td class="c"><label class="lgpp-ov"><input type="checkbox" data-bo="${E(x.id)}" data-t="${t.k}" ${ov && ov.bg ? 'checked' : ''}>${cs((ov && ov.bg) || tyS(c, t.k).bg, `data-bo="${E(x.id)}" data-t="${t.k}" data-p="bg" ${ov && ov.bg ? '' : 'disabled'}`)}</label></td>`; }).join('')}</tr>`; }).join('') || `<tr><td colspan="${4 + BT.length}" class="lgp-empty">עדיין אין משתמשי העלאה</td></tr>`}</tbody></table></div>`;
+}
+function bsWrite(fn) {
+  const u = ME(); if (!u) return; const B = BS(), key = bsScope === 'def' && canDef() ? '_def' : u.id;
+  const cur = bsCfg(key === '_def' ? 'def' : 'me'); fn(cur); B[key] = JSON.parse(JSON.stringify(cur)); save(); chipSig = ''; hdrBtn();
+}
+function ppRender() { const o = $('lgdPpDlg'); if (!o) return; const bd = o.querySelector('.lgd-bd'), st = bd.scrollTop; bd.innerHTML = ppBody(); bd.scrollTop = st; }
+function ppDlg() {
+  if (!isRv(ME())) return;
+  const o = dlg('lgdPpDlg', '', 'fa-sliders', 'התראות קופצות ובועיות לפי משתמש', 'לכל משתמש מעלה: האם להקפיץ חלון, לכמה זמן, ואיך הבועיות למעלה ייראו', ppBody());
+  o.addEventListener('click', e => {
+    const t = e.target.closest('[data-pt]'); if (t) { ppTab = t.dataset.pt; return ppRender(); }
+    if (e.target.closest('[data-bs=reset]')) { const u = ME(); if (u && confirm('למחוק את ההגדרות האישיות ולחזור לברירת המחדל?')) { delete BS()[u.id]; save(); chipSig = ''; hdrBtn(); ppRender(); } }
+  });
+  o.addEventListener('change', e => {
+    const x = e.target, u = ME(); if (!u) return;
+    if (x.name === 'lgppSc') { bsScope = x.value; return ppRender(); }
+    const box = x.closest('[data-sc]');
+    if (box) {
+      const f = readF(box); if ((f.m === 'every' || f.m === 'snooze') && x.dataset.pq === 'm') return;   /* קודם בוחרים כמה זמן */
+      ppSave(box.dataset.sc, u.id, box.dataset.ppu, f); note('✅ הגדרת ההתראה נשמרה'); return ppRender();
+    }
+    if (x.dataset.bg) return bsWrite(c => { c[x.dataset.bg] = x.type === 'checkbox' ? x.checked : x.value; }), ppRender();
+    if (x.dataset.bt) return bsWrite(c => { const o2 = c.ty[x.dataset.bt] = Object.assign({}, c.ty[x.dataset.bt]); o2[x.dataset.p] = x.type === 'checkbox' ? x.checked : x.value.trim(); if (o2[x.dataset.p] === '') delete o2[x.dataset.p]; }), ppRender();
+    if (x.dataset.bu) return bsWrite(c => { const o2 = c.us[x.dataset.bu] = Object.assign({}, c.us[x.dataset.bu]); o2[x.dataset.p] = x.type === 'checkbox' ? x.checked : x.value; }), ppRender();
+    if (x.dataset.bo) return bsWrite(c => { const o2 = c.us[x.dataset.bo] = Object.assign({}, c.us[x.dataset.bo]); o2.ty = Object.assign({}, o2.ty);
+      if (x.type === 'checkbox') { if (x.checked) o2.ty[x.dataset.t] = { bg: tyS(c, x.dataset.t).bg }; else delete o2.ty[x.dataset.t]; } else o2.ty[x.dataset.t] = { bg: x.value }; }), ppRender();
+  });
+  /* בחירת "פעם ב-" / "השהיה": שומרים אחרי בחירת המספר והיחידה – או מיד אם לא משנים */
+  o.addEventListener('focusout', e => { const box = e.target.closest && e.target.closest('[data-sc]'); if (!box || box.contains(e.relatedTarget)) return; const u = ME(), f = readF(box);
+    if (u && (f.m === 'every' || f.m === 'snooze')) { const P = PP(), cur = box.dataset.sc === 'def' ? P.def[box.dataset.ppu] : (P.me[u.id] || {})[box.dataset.ppu];
+      if (!cur || cur.m !== f.m || +cur.n !== +f.n || cur.u !== f.u) { ppSave(box.dataset.sc, u.id, box.dataset.ppu, f); note('✅ הגדרת ההתראה נשמרה'); setTimeout(ppRender, 0); } } });
+}
+window.lgdPpOpen = ppDlg;
 
 try { tick(); } catch (e) { }
 setInterval(() => { try { tick(); } catch (e) { console.warn('lgd tick', e); } }, 1500);
@@ -31944,6 +32234,50 @@ document.addEventListener('click', e => {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
 });
+})();
+</script>
+
+<!-- ========== הקלדה ידנית של תאריך (יום / חודש / שנה) בלי קפיצות ובלי שהמספר "מתחרבש" ==========
+     בזמן הקלדה במקלדת המערכת לא מגיבה לכל ספרה (אחרת השורה נשמרת ומתרעננת באמצע, למשל שנה 0002).
+     השינוי נשלח פעם אחת – כשיוצאים מהשדה, לוחצים Enter או עוצרים להקליד 3 שניות עם תאריך שלם.
+     השנה מוגבלת ל-4 ספרות, והשדה מוצג משמאל לימין (יום/חודש/שנה) כדי שהמעבר בין החלקים יהיה טבעי.
+     בחירה מלוח השנה (עכבר / מגע) ממשיכה לעבוד מיד כמו קודם. -->
+<style id="dtTypeCss">
+input[type=date],input[type=month],input[type=datetime-local]{direction:ltr;unicode-bidi:isolate;text-align:right}
+input[type=date].dt-typing,input[type=month].dt-typing,input[type=datetime-local].dt-typing{outline:2px dashed #f59e0b;outline-offset:1px}
+</style>
+<script id="dtTypeJs">
+(function () {
+  const SEL = 'input[type=date],input[type=month],input[type=datetime-local]';
+  const isD = t => !!(t && t.matches && t.matches(SEL));
+  const MAX = { date: '9999-12-31', month: '9999-12', 'datetime-local': '9999-12-31T23:59' };
+  let passing = false;
+  const prep = t => { if (!t.max && MAX[t.type]) t.max = MAX[t.type]; };   /* בלי max הדפדפן מאפשר שנה של 6 ספרות */
+  const fullYear = t => { const y = parseInt(String(t.value || '').slice(0, 4), 10); return y >= 1000; };
+  function commit(t) {
+    clearTimeout(t._dtT); t.classList.remove('dt-typing');
+    if (!t._dtPend) return; t._dtPend = false;
+    if (t.value === t._dtSent) return;
+    t._dtSent = t.value; passing = true;
+    try { t.dispatchEvent(new Event('input', { bubbles: true })); t.dispatchEvent(new Event('change', { bubbles: true })); } finally { passing = false; }
+  }
+  document.addEventListener('focusin', e => { const t = e.target; if (!isD(t)) return; prep(t); t._dtKey = false; t._dtSent = t.value; }, true);
+  document.addEventListener('mouseover', e => { if (isD(e.target)) prep(e.target); }, true);
+  document.addEventListener('keydown', e => {
+    const t = e.target; if (!isD(t)) return;
+    if (e.key === 'Enter') { if (t._dtPend) { e.preventDefault(); commit(t); } return; }
+    if (/^[0-9]$/.test(e.key) || ['Backspace', 'Delete', 'ArrowUp', 'ArrowDown'].includes(e.key) || e.key === 'Unidentified' || e.key === 'Process') t._dtKey = true;
+  }, true);
+  /* חוסמים את האירועים בזמן הקלדה – לפני שהם מגיעים לקוד של המערכת */
+  const hold = e => {
+    const t = e.target; if (passing || !isD(t) || !t._dtKey || document.activeElement !== t) return;
+    e.stopImmediatePropagation(); t._dtPend = true; t.classList.add('dt-typing');
+    clearTimeout(t._dtT);
+    t._dtT = setTimeout(() => { if (document.activeElement === t && t.value && fullYear(t)) commit(t); }, 3000);
+  };
+  window.addEventListener('input', hold, true);
+  window.addEventListener('change', hold, true);
+  document.addEventListener('focusout', e => { const t = e.target; if (isD(t)) { t._dtKey = false; commit(t); } }, true);
 })();
 </script>
 
