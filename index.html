@@ -73,6 +73,7 @@ window.PrefStore = (function () {
     (function () {
         const KEY = 'inv_theme_v1';
         const THEMES = {
+            prime:    { n: 'פריים ✦ זכוכית חמה', a: '#16a34a', c: '#2b2119', lb: '#e8ddd0' },
             classic:  { n: 'מכולה (ברירת מחדל)', a: '#0b7285', c: '#12353b', lb: '#e4e9e7' },
             ocean:    { n: 'אוקיינוס',      a: '#0284c7', c: '#082f49', lb: '#f0f9ff' },
             forest:   { n: 'יער',           a: '#059669', c: '#064e3b', lb: '#f0fdf4' },
@@ -88,7 +89,9 @@ window.PrefStore = (function () {
         const mix = (a, b, t) => { const A = hex2rgb(a), B = hex2rgb(b); return rgb2hex(A.map((x, i) => x + (B[i] - x) * t)); };
         const trip = h => hex2rgb(h).join(' ');
         const load = () => { try { return JSON.parse(PrefStore.get(KEY)) || {}; } catch (e) { return {}; } };
-        let S = Object.assign({ mode: 'dark', theme: 'cyber', custom: {} }, load());
+        /* מעבר חד-פעמי לערכת "פריים" (לכל משתמש בנפרד); אחר כך אפשר לבחור ערכה אחרת כרגיל */
+        const primeMig = o => { if (!o.prime1) { o.theme = 'prime'; o.mode = 'light'; o.custom = { light: {}, dark: {} }; o.prime1 = 1; try { PrefStore.set(KEY, JSON.stringify(o)); } catch (e) {} } return o; };
+        let S = primeMig(Object.assign({ mode: 'light', theme: 'prime', custom: {} }, load()));
         S.custom = S.custom || {}; S.custom.light = S.custom.light || {}; S.custom.dark = S.custom.dark || {};
         const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
         const effMode = () => S.mode === 'auto' ? (mq && mq.matches ? 'dark' : 'light') : S.mode;
@@ -119,6 +122,14 @@ window.PrefStore = (function () {
             st.setProperty('--text-3', mix(r.text, r.surface, .4));
             st.setProperty('--text-4', mix(r.text, r.surface, .55));
             root.setAttribute('data-mode', r.dark ? 'dark' : 'light');
+            /* ערכת "פריים": מאחדת צבעים, סגנון, רקע ומסך כניסה תחת מאפיין אחד */
+            const isP = S.theme === 'prime';
+            if (isP) { root.setAttribute('data-prime', ''); root.setAttribute('data-skin', 'prime'); }
+            else if (root.hasAttribute('data-prime')) {
+                root.removeAttribute('data-prime');
+                let sk = 'glow'; try { const v = PrefStore.get('ui_skin_v1'); if (v != null) sk = JSON.parse(v); } catch (e) {}
+                if (sk === 'container') root.removeAttribute('data-skin'); else root.setAttribute('data-skin', sk);
+            }
         }
         const save = () => { try { PrefStore.set(KEY, JSON.stringify(S)); } catch (e) {} };
         window.Theme = {
@@ -132,7 +143,7 @@ window.PrefStore = (function () {
                 save(); apply();
             },
             resetCustom() { S.custom = { light: {}, dark: {} }; save(); apply(); },
-            reload() { S = Object.assign({ mode: 'dark', theme: 'cyber', custom: {} }, load()); S.custom = S.custom || {}; S.custom.light = S.custom.light || {}; S.custom.dark = S.custom.dark || {}; apply(); window.dispatchEvent(new Event('themechange')); },
+            reload() { S = primeMig(Object.assign({ mode: 'light', theme: 'prime', custom: {} }, load())); S.custom = S.custom || {}; S.custom.light = S.custom.light || {}; S.custom.dark = S.custom.dark || {}; apply(); window.dispatchEvent(new Event('themechange')); },
             apply
         };
         if (mq && mq.addEventListener) mq.addEventListener('change', () => { if (S.mode === 'auto') { apply(); window.dispatchEvent(new Event('themechange')); } });
@@ -161,6 +172,420 @@ window.PrefStore = (function () {
         Theme.apply();
     } catch (e) { } })();
     </script>
+<style id="primeCss">
+/* ================= ערכת נושא "פריים" – זכוכית חמה בסגנון חדר מואר =================
+   פעילה כש-html מקבל data-prime (נקבע אוטומטית כשבוחרים את ערכת "פריים").
+   כוללת: צבעים, רקע חדר מטושטש, כרטיסי זכוכית, סרגל עליון ותפריט צפים, ומסך כניסה עם אפקטים. */
+html[data-prime]{
+  --signal:#22c55e;--r-panel:20px;--r-ctl:12px;--r-modal:26px;
+  --display:'IBM Plex Sans Hebrew','Assistant',system-ui,sans-serif;
+  --pr-ink:43,33,25;--pr-ink2:78,64,54;
+  --pr-green:#22c55e;--pr-green-2:#16a34a;--pr-coral:#f0643c;--pr-ink:#1d1713;
+  --pr-room:
+    radial-gradient(48% 55% at 15% 20%,#f4c98f 0%,#f4c98f00 72%),
+    radial-gradient(42% 50% at 85% 15%,#8fa36b 0%,#8fa36b00 72%),
+    radial-gradient(50% 55% at 75% 80%,#d9875e 0%,#d9875e00 72%),
+    radial-gradient(45% 50% at 20% 85%,#b98f6a 0%,#b98f6a00 72%),
+    radial-gradient(34% 38% at 52% 48%,#fff1dc 0%,#fff1dc00 72%),
+    linear-gradient(160deg,#e9dccb,#cdb497);
+}
+@keyframes prBreath{0%,100%{opacity:.85}50%{opacity:1}}
+
+/* ---------- צבעי משטחים וטקסט (בהיר / כהה) ---------- */
+html[data-prime][data-mode=light]{
+  --bg:transparent!important;--surface:rgba(255,252,248,.58)!important;--surface-2:rgba(255,255,255,.36)!important;
+  --surface-3:rgba(255,255,255,.5)!important;--surface-4:rgba(120,92,70,.14)!important;--border:rgba(255,255,255,.62)!important;
+  --text:#2a211b!important;--text-2:#4f433a!important;--text-3:#7a6b5e!important;--text-4:#a39283!important;
+  --pr-card:rgba(255,251,246,.5);--pr-card-hi:rgba(255,255,255,.7);--pr-shadow:0 18px 40px -22px rgba(70,45,25,.45);
+  --pr-modal:rgba(250,245,239,.9);--pr-room-filter:blur(46px) saturate(1.2);--pr-row:rgba(255,255,255,.4);
+  --pr-btn:#1d1713;--pr-btn-tx:#fff;
+}
+html[data-prime][data-mode=dark]{
+  --bg:transparent!important;--surface:rgba(var(--pr-ink),.62)!important;--surface-2:rgba(255,255,255,.05)!important;
+  --surface-3:rgba(255,255,255,.08)!important;--surface-4:rgba(255,255,255,.13)!important;--border:rgba(255,255,255,.13)!important;
+  --text:#f4ede5!important;--text-2:#d9ccbf!important;--text-3:#ab9c8e!important;--text-4:#86796d!important;
+  --pr-card:rgba(var(--pr-ink),.55);--pr-card-hi:rgba(255,255,255,.14);--pr-shadow:0 22px 50px -24px rgba(0,0,0,.8);
+  --pr-modal:rgba(var(--pr-ink),.92);--pr-room-filter:blur(46px) brightness(.4) saturate(1.25);--pr-row:rgba(255,255,255,.06);
+  --pr-btn:#f7f2ec;--pr-btn-tx:#1d1713;
+}
+
+/* ---------- רקע: חדר חמים מטושטש ---------- */
+html[data-prime]{background:#cdb9a1}
+html[data-prime][data-prime] body,html[data-prime][data-prime] body.bg-gray-100{background:transparent!important;font-family:'IBM Plex Sans Hebrew','Assistant',system-ui,sans-serif}
+html[data-prime] body::before{content:"";position:fixed;inset:-160px;z-index:-1;pointer-events:none;background:var(--pr-room);filter:var(--pr-room-filter);transform:translateZ(0);will-change:transform;animation:prSmear 42s ease-in-out infinite alternate!important}
+html[data-prime][data-prbg-still] body::before{animation:none!important}
+@keyframes prSmear{0%{transform:translate3d(0,0,0) rotate(0deg) scale(1)}33%{transform:translate3d(-4%,3%,0) rotate(6deg) scale(1.08)}66%{transform:translate3d(3%,-2%,0) rotate(-4deg) scale(1.04)}100%{transform:translate3d(-2%,-4%,0) rotate(8deg) scale(1.12)}}
+html[data-prime] body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(120% 80% at 50% 0%,rgba(255,255,255,.16),rgba(255,255,255,0) 60%);opacity:.5;mix-blend-mode:soft-light}
+html[data-prime][data-prime] #dsBg{display:none!important}
+html[data-prime] ::selection{background:rgba(34,197,94,.3)}
+html[data-prime] *{scrollbar-width:thin;scrollbar-color:rgba(120,90,65,.45) transparent}
+html[data-prime] option{background:#f3ece3;color:#2a211b}
+html[data-prime][data-mode=dark] option{background:#2b221c;color:#f4ede5}
+
+/* ---------- כרטיסי זכוכית ---------- */
+html[data-prime][data-prime] .view-content .bg-white:is(.rounded-xl,.rounded-2xl,.rounded-lg),
+html[data-prime][data-prime] .ds-card{
+  background:linear-gradient(160deg,var(--pr-card-hi),rgba(255,255,255,0) 38%),var(--pr-card)!important;
+  border:1px solid var(--border)!important;border-radius:var(--r-panel)!important;
+  box-shadow:var(--pr-shadow),inset 0 1px 0 rgba(255,255,255,.55)!important;
+}
+html[data-prime][data-mode=dark] .view-content .bg-white:is(.rounded-xl,.rounded-2xl,.rounded-lg){box-shadow:var(--pr-shadow),inset 0 1px 0 rgba(255,255,255,.08)!important}
+html[data-prime][data-prime] .view-content .bg-white .bg-white{background:var(--surface-2)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.35)!important}
+html[data-prime][data-prime] .view-content h2{font-family:var(--display);font-weight:600;letter-spacing:-.015em}
+html[data-prime] #dashTotalItems,html[data-prime] #dashLowStockCount,html[data-prime] #dashPendingOrders,html[data-prime] #dashNotesCount{font-family:var(--display)!important;font-weight:700!important;font-size:2.1rem!important;letter-spacing:-.02em}
+html[data-prime][data-prime] .w-10.h-10.rounded-full{border-radius:50%;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 4px 12px -6px rgba(0,0,0,.25)}
+
+/* ---------- טבלאות ---------- */
+html[data-prime][data-prime] :is(thead.bg-slate-800,thead.bg-gray-50,thead.bg-gray-100,thead.bg-slate-100){background:rgba(255,255,255,.42)!important;color:var(--text-2)!important}
+html[data-prime][data-mode=dark] :is(thead.bg-slate-800,thead.bg-gray-50,thead.bg-gray-100,thead.bg-slate-100){background:rgba(255,255,255,.07)!important}
+html[data-prime][data-prime] :is(thead.bg-slate-800,thead.bg-gray-50,thead.bg-gray-100,thead.bg-slate-100) th{color:var(--text-2)!important;font-weight:600;border-bottom:1px solid var(--border)!important}
+html[data-prime][data-prime] tbody tr:hover>td{box-shadow:inset 0 0 0 999px var(--pr-row)!important}
+html[data-prime][data-prime] tbody td{border-color:rgba(255,255,255,.35)}
+html[data-prime][data-mode=dark] tbody td{border-color:rgba(255,255,255,.07)}
+
+/* ---------- שדות ---------- */
+html[data-prime][data-prime] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]),select,textarea){
+  background-color:rgba(255,255,255,.5)!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:var(--r-ctl)!important;color:var(--text)!important;
+  box-shadow:inset 0 1px 2px rgba(60,40,25,.08)}
+html[data-prime][data-mode=dark] :is(input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]):not([type=button]),select,textarea){background-color:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.14)!important}
+html[data-prime][data-prime] :is(input,select,textarea):focus{border-color:rgba(34,197,94,.75)!important;box-shadow:0 0 0 4px rgba(34,197,94,.18)!important;outline:0}
+html[data-prime] input[type=checkbox],html[data-prime] input[type=radio]{accent-color:var(--pr-green-2)}
+
+/* ---------- כפתורים ---------- */
+html[data-prime][data-prime] :is(.view-content,.fixed.inset-0) button[class*="bg-indigo-6"]{background:var(--pr-btn)!important;color:var(--pr-btn-tx)!important;border-radius:999px!important;border:0!important;box-shadow:0 10px 22px -12px rgba(0,0,0,.6)!important;background-image:none!important}
+html[data-prime][data-prime] :is(.view-content,.fixed.inset-0) button[class*="bg-indigo-6"] i{color:inherit!important}
+html[data-prime][data-prime] :is(.view-content,.fixed.inset-0) button[class*="bg-emerald-6"]{background:linear-gradient(180deg,#34d77a,#16a34a)!important;border-radius:999px!important;box-shadow:0 10px 24px -10px rgba(22,163,74,.75),inset 0 1px 0 rgba(255,255,255,.35)!important}
+html[data-prime][data-prime] :is(.view-content,.fixed.inset-0) button[class*="bg-red-6"]{background:linear-gradient(180deg,#f57a55,#e5532d)!important;border-radius:999px!important;box-shadow:0 10px 22px -12px rgba(229,83,45,.8)!important}
+html[data-prime][data-prime] :is(.view-content,.fixed.inset-0) button:is([class*="bg-gray-1"],[class*="bg-gray-2"],[class*="bg-slate-1"],[class*="bg-slate-2"]){background:rgba(255,255,255,.55)!important;border:1px solid rgba(255,255,255,.7)!important;border-radius:999px!important}
+html[data-prime][data-mode=dark] :is(.view-content,.fixed.inset-0) button:is([class*="bg-gray-1"],[class*="bg-gray-2"],[class*="bg-slate-1"],[class*="bg-slate-2"]){background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.14)!important}
+
+/* ---------- סרגל עליון צף ---------- */
+html[data-prime][data-prime] body>header{position:sticky;top:10px;margin:10px 12px 0;border-radius:22px;background:transparent!important;background-image:none!important;border:1px solid rgba(255,255,255,.18)!important;box-shadow:0 18px 40px -22px rgba(0,0,0,.6)!important}
+html[data-prime][data-prime] body>header::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(var(--pr-ink),.58);-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3)}
+html[data-prime][data-prime] body>header :is(button,div).bg-slate-800{background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.14)!important;border-radius:999px!important}
+html[data-prime][data-prime] body>header :is(button).bg-slate-800:hover{background:rgba(255,255,255,.2)!important}
+html[data-prime][data-prime] #brandTitle{font-family:var(--display);font-weight:600;font-size:1.25rem;letter-spacing:-.01em;text-shadow:none}
+html[data-prime][data-prime] #brandLogoContainer{border-radius:14px;background:linear-gradient(160deg,#34d77a,#16a34a)!important;box-shadow:0 8px 18px -8px rgba(22,163,74,.8),inset 0 1px 0 rgba(255,255,255,.4)}
+html[data-prime][data-prime] #navToggleBtn{border-radius:50%!important;background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.16)!important}
+
+/* ---------- תפריט צד צף ---------- */
+html[data-prime][data-prime] #navDrawer{top:10px;bottom:10px;right:10px;height:auto;border-radius:26px;overflow:hidden;background:rgba(var(--pr-ink),.62)!important;-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);border:1px solid rgba(255,255,255,.16)!important;box-shadow:0 30px 60px -20px rgba(0,0,0,.7)!important}
+html[data-prime][data-prime] #navDrawer .border-slate-700{border-color:rgba(255,255,255,.1)!important}
+html[data-prime][data-prime] .nav-tab{border-radius:999px!important}
+html[data-prime][data-prime] .nav-tab:hover{background:rgba(255,255,255,.1)!important}
+html[data-prime][data-prime] .nav-tab.nav-active{background:rgba(255,255,255,.94)!important;color:#1d1713!important;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)!important}
+html[data-prime][data-prime] .nav-tab.nav-active i{color:#16a34a!important}
+html[data-prime][data-prime] .nav-gtitle{color:rgba(255,255,255,.45)!important;border-bottom-color:rgba(255,255,255,.08)!important}
+html[data-prime][data-prime] #navOverlay{background:rgba(30,20,12,.25)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* ---------- סרגל לשוניות פנימי: גלולת זכוכית ---------- */
+html[data-prime][data-prime] #subNav{border-radius:999px!important;padding:5px;background:rgba(255,255,255,.4)!important;border:1px solid rgba(255,255,255,.65)!important;box-shadow:var(--pr-shadow)!important;overflow:hidden}
+html[data-prime][data-mode=dark] #subNav{background:rgba(var(--pr-ink),.6)!important;border-color:rgba(255,255,255,.12)!important}
+html[data-prime][data-prime] #subNav .sn-cat{background:var(--pr-ink)!important;color:#fff;border:0!important;border-radius:999px;font-family:var(--display);font-size:.95rem;font-weight:600;padding:0 16px;margin-inline-end:6px}
+html[data-prime][data-prime] #subNav .sn-list{gap:4px}
+html[data-prime][data-prime] #subNav .sn-tab{border-radius:999px!important;border:0!important;padding:8px 14px!important;background:transparent!important;color:var(--text-2)}
+html[data-prime][data-prime] #subNav .sn-tab:hover{background:rgba(255,255,255,.35)!important}
+html[data-prime][data-prime] #subNav .sn-tab[aria-current=page]{background:#fff!important;color:#1d1713!important;box-shadow:0 6px 16px -8px rgba(0,0,0,.45)!important}
+html[data-prime][data-prime] #subNav .sn-tab i{color:#16a34a}
+html[data-prime][data-prime] #subNav .sn-b{background:var(--pr-coral);color:#fff;border-radius:999px}
+
+/* ---------- חלונות ---------- */
+html[data-prime][data-prime] .fixed.inset-0[class*="bg-black"]:not(#loginScreen){background-color:rgba(35,24,16,.28)!important;-webkit-backdrop-filter:blur(10px) saturate(1.1);backdrop-filter:blur(10px) saturate(1.1)}
+html[data-prime][data-prime] .fixed.inset-0:not(#loginScreen):not(#navOverlay)>div.bg-white{background:var(--pr-modal)!important;border:1px solid rgba(255,255,255,.6)!important;border-top:1px solid rgba(255,255,255,.8)!important;border-radius:var(--r-modal)!important;box-shadow:0 40px 80px -30px rgba(30,18,10,.6)!important}
+html[data-prime][data-mode=dark] .fixed.inset-0:not(#loginScreen):not(#navOverlay)>div.bg-white{border-color:rgba(255,255,255,.12)!important}
+html[data-prime][data-prime] #dsFab{border-radius:50%!important;background:rgba(var(--pr-ink),.6)!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.2)!important}
+html[data-prime][data-prime] #noaBtn{background:rgba(var(--pr-ink),.7);border-color:var(--pr-green)}
+
+/* =====================================================================
+   מסך כניסה "פריים" – כרטיס זכוכית מעושנת עם אפקטים (בהשראת Glassy OTP)
+   ===================================================================== */
+html[data-prime][data-prime] #loginScreen{background:rgb(var(--pr-ink))!important;background-image:none!important;overflow:hidden;perspective:1200px}
+html[data-prime] #loginScreen::before{content:"";position:absolute;inset:-100px;background:var(--pr-room);filter:blur(34px) saturate(1.2);animation:prRoomIn 1.6s cubic-bezier(.2,.8,.2,1) both,prSmear 42s ease-in-out 1.6s infinite alternate!important}
+html[data-prime][data-prbg-still] #loginScreen::before{animation:prRoomIn 1.6s cubic-bezier(.2,.8,.2,1) both!important}
+html[data-prime] #loginScreen::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(70% 60% at 50% 45%,rgba(20,12,6,0) 0%,rgba(20,12,6,.45) 100%),linear-gradient(180deg,rgba(20,12,6,.1),rgba(20,12,6,.35))}
+@keyframes prRoomIn{from{transform:scale(1.2) rotate(-4deg);filter:blur(70px) saturate(1.2)}to{transform:none;filter:blur(34px) saturate(1.2)}}
+
+html[data-prime][data-prime] #loginScreen form{
+  position:relative;z-index:2;max-width:400px;padding:30px 28px 24px!important;border-radius:32px!important;
+  background:linear-gradient(180deg,rgba(var(--pr-ink2),.62),rgba(var(--pr-ink),.7) 55%,rgba(var(--pr-ink),.72))!important;
+  border:1px solid rgba(255,255,255,.16)!important;border-top-color:rgba(255,255,255,.28)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(1.35);backdrop-filter:blur(26px) saturate(1.35);
+  box-shadow:0 50px 90px -30px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.18),inset 0 -1px 0 rgba(255,255,255,.05)!important;
+  color:#fff;animation:prCardIn 1s cubic-bezier(.16,1,.3,1) .15s both!important;overflow:visible}
+@keyframes prCardIn{from{opacity:0;transform:translateY(40px) scale(.94) rotateX(10deg);filter:blur(12px)}to{opacity:1;transform:none;filter:none}}
+/* קו אור שעובר על שפת הכרטיס */
+html[data-prime] #loginScreen form::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;pointer-events:none;
+  background:conic-gradient(from var(--pr-a,0deg),rgba(255,255,255,0) 0deg,rgba(255,255,255,.55) 40deg,rgba(255,255,255,0) 90deg,rgba(255,255,255,0) 360deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:prSweep 6s linear infinite!important;opacity:.8}
+@property --pr-a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes prSweep{to{--pr-a:360deg}}
+html[data-prime] #loginScreen form>*{animation:prRise .7s cubic-bezier(.16,1,.3,1) both!important}
+html[data-prime] #loginScreen form>*:nth-child(1){animation-delay:.35s!important}
+html[data-prime] #loginScreen form>*:nth-child(2){animation-delay:.45s!important}
+html[data-prime] #loginScreen form>*:nth-child(3){animation-delay:.52s!important}
+html[data-prime] #loginScreen form>*:nth-child(4){animation-delay:.59s!important}
+html[data-prime] #loginScreen form>*:nth-child(5){animation-delay:.64s!important}
+html[data-prime] #loginScreen form>*:nth-child(n+6){animation-delay:.7s!important}
+@keyframes prRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+/* תג אייקון עם טבעות פועמות */
+html[data-prime] #plBadge{position:relative;width:64px;height:64px;margin:0 auto 6px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.32),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.3);
+  box-shadow:0 10px 24px -10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.45);color:#fff;font-size:22px}
+html[data-prime] #plBadge::before,html[data-prime] #plBadge::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(255,255,255,.18);animation:prRing 2.6s ease-out infinite!important}
+html[data-prime] #plBadge::after{animation-delay:1.3s!important}
+@keyframes prRing{from{transform:scale(.85);opacity:.9}to{transform:scale(1.45);opacity:0}}
+html[data-prime] #plBadge .pl-dot{position:absolute;top:13px;right:13px;width:10px;height:10px;border-radius:50%;background:var(--pr-coral);box-shadow:0 0 0 2px rgba(60,45,35,.9),0 0 10px var(--pr-coral);animation:prDot 1.8s ease-in-out infinite!important}
+@keyframes prDot{50%{transform:scale(.7);opacity:.7}}
+html[data-prime] #plBadge i{animation:prWiggle 4s ease-in-out 1.2s infinite!important}
+@keyframes prWiggle{0%,86%,100%{transform:none}89%{transform:rotate(-12deg)}93%{transform:rotate(10deg)}96%{transform:rotate(-5deg)}}
+html[data-prime] #loginScreen.pl-haslogo #plBadge{display:none}
+
+html[data-prime][data-prime] #loginTitle{color:#fff!important;font-family:var(--display);font-size:1.6rem;font-weight:600;letter-spacing:-.01em;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+html[data-prime][data-prime] #loginSubtitle{color:rgba(255,255,255,.72)!important;font-size:.82rem}
+html[data-prime][data-prime] #loginLogo{color:#fff!important}
+html[data-prime][data-prime] #loginScreen :is(#loginUserLbl,#loginPassLbl){color:rgba(255,255,255,.75)!important;font-weight:500;font-size:.75rem}
+html[data-prime][data-prime] #loginScreen :is(#loginUser,#loginPass){
+  background:rgba(255,255,255,.07)!important;border:1px solid rgba(255,255,255,.16)!important;color:#fff!important;border-radius:16px!important;
+  padding:.8rem 1rem!important;font-size:.95rem;box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 16px -10px rgba(0,0,0,.6)!important;
+  transition:border-color .25s,box-shadow .25s,background-color .25s,transform .25s!important;caret-color:#ff7a8a}
+html[data-prime][data-prime] #loginScreen :is(#loginUser,#loginPass)::placeholder{color:rgba(255,255,255,.35)}
+html[data-prime][data-prime] #loginScreen :is(#loginUser,#loginPass):focus{background:rgba(255,255,255,.12)!important;border-color:rgba(255,255,255,.85)!important;
+  box-shadow:0 0 0 1px rgba(255,140,160,.55),0 0 22px rgba(255,120,140,.35),inset 0 1px 0 rgba(255,255,255,.1)!important}
+html[data-prime][data-prime] #loginScreen :is(#loginUser,#loginPass):disabled{opacity:.4}
+html[data-prime][data-prime] #loginScreen input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 40px #4a3b31 inset!important;transition:background-color 9999s}
+html[data-prime][data-prime] #loginRememberRow{color:rgba(255,255,255,.7)!important}
+html[data-prime][data-prime] #loginGuestRow{background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.14)!important;border-radius:999px!important;color:rgba(255,255,255,.8)!important;padding:.45rem .9rem}
+html[data-prime][data-prime] #loginGuestRow i{color:var(--pr-green)!important}
+html[data-prime][data-prime] #loginScreen input[type=checkbox]{accent-color:var(--pr-green)}
+html[data-prime][data-prime] #loginNotice{background:rgba(240,100,60,.14)!important;border-color:rgba(240,100,60,.4)!important;color:#ffd6c7!important;border-radius:14px}
+html[data-prime][data-prime] #loginError{color:#ff9b8a!important;text-align:center}
+html[data-prime][data-prime] #loginCloudStatus{background:rgba(255,255,255,.08)!important;border-color:rgba(255,255,255,.15)!important;color:rgba(255,255,255,.8)!important;border-radius:12px!important}
+html[data-prime][data-prime] #loginFooter{color:rgba(255,255,255,.45)!important}
+
+/* כפתור כניסה: זכוכית → לבן "מאמת…" → ירוק "אומת" */
+html[data-prime][data-prime] #loginBtn{position:relative;overflow:hidden;border-radius:16px!important;padding:.85rem 1rem!important;font-weight:600;letter-spacing:.01em;
+  background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.1))!important;border:1px solid rgba(255,255,255,.22)!important;color:#fff!important;
+  box-shadow:0 12px 26px -14px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.25)!important;transition:background .35s,color .35s,box-shadow .35s!important}
+html[data-prime][data-prime] #loginBtn:hover{background:linear-gradient(180deg,rgba(255,255,255,.3),rgba(255,255,255,.16))!important}
+html[data-prime] #loginBtn::after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,rgba(255,255,255,0) 35%,rgba(255,255,255,.35) 50%,rgba(255,255,255,0) 65%);transform:translateX(-120%);animation:prShine 3.8s ease-in-out 1.6s infinite!important}
+@keyframes prShine{0%{transform:translateX(120%)}35%,100%{transform:translateX(-120%)}}
+html[data-prime][data-prime] #loginScreen.pl-busy #loginBtn{background:#fff!important;color:#1d1713!important}
+html[data-prime] #loginScreen.pl-busy #loginBtn::before{content:"";display:inline-block;width:14px;height:14px;margin-inline-end:8px;vertical-align:-2px;border-radius:50%;border:2px solid rgba(29,23,19,.2);border-top-color:#1d1713;animation:prSpin .7s linear infinite!important}
+@keyframes prSpin{to{transform:rotate(360deg)}}
+
+/* שגיאה: רעידה ותאורה אדומה */
+html[data-prime] #loginScreen.pl-err form{animation:prShake .5s cubic-bezier(.36,.07,.19,.97) both!important}
+html[data-prime][data-prime] #loginScreen.pl-err :is(#loginUser,#loginPass){border-color:rgba(255,110,90,.85)!important;box-shadow:0 0 0 1px rgba(255,110,90,.5),0 0 22px rgba(255,90,70,.35)!important}
+@keyframes prShake{10%,90%{transform:translateX(-2px)}20%,80%{transform:translateX(4px)}30%,50%,70%{transform:translateX(-8px)}40%,60%{transform:translateX(8px)}}
+
+/* גלולה צפה מתחת לכרטיס */
+html[data-prime] #plDock{position:absolute;z-index:2;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;align-items:center;gap:6px;padding:6px;border-radius:999px;
+  background:rgba(var(--pr-ink2),.55);border:1px solid rgba(255,255,255,.16);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);color:rgba(255,255,255,.85);font-size:12px;white-space:nowrap;
+  box-shadow:0 16px 30px -16px rgba(0,0,0,.8);animation:prDockIn .9s cubic-bezier(.16,1,.3,1) .9s both!important}
+@keyframes prDockIn{from{opacity:0;transform:translate(-50%,20px)}to{opacity:1;transform:translateX(-50%)}}
+html[data-prime] #plDock span{padding:4px 10px;border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+html[data-prime] #plDock span+span{background:rgba(255,255,255,.08)}
+html[data-prime] #plDock b{font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+html[data-prime] #plDock .pl-live{width:7px;height:7px;border-radius:50%;background:var(--pr-green);box-shadow:0 0 8px var(--pr-green);animation:prDot 1.6s ease-in-out infinite!important}
+html:not([data-prime]) #plDock,html:not([data-prime]) #plBadge{display:none}
+@media (max-height:640px){html[data-prime] #plDock{display:none}}
+
+/* =====================================================================
+   אנימציית "אומת" לאחר כניסה מוצלחת (שכבה זמנית מעל האפליקציה)
+   ===================================================================== */
+#primeSplash{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;direction:rtl;font-family:'IBM Plex Sans Hebrew','Assistant',system-ui,sans-serif}
+#primeSplash .ps-room{position:absolute;inset:-80px;background:var(--pr-room);filter:blur(34px) saturate(1.2);transition:filter .6s,transform .9s cubic-bezier(.16,1,.3,1),opacity .6s!important}
+#primeSplash .ps-room::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 45%,rgba(20,12,6,0),rgba(20,12,6,.45)),linear-gradient(180deg,rgba(20,12,6,.1),rgba(20,12,6,.35))}
+#primeSplash .ps-card{position:absolute;border-radius:32px;color:#fff;text-align:center;
+  background:linear-gradient(180deg,rgba(var(--pr-ink2),.62),rgba(var(--pr-ink),.7) 55%,rgba(var(--pr-ink),.72));border:1px solid rgba(255,255,255,.16);border-top-color:rgba(255,255,255,.28);
+  -webkit-backdrop-filter:blur(26px) saturate(1.35);backdrop-filter:blur(26px) saturate(1.35);box-shadow:0 50px 90px -30px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.18);
+  transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .5s,filter .6s!important;display:flex;flex-direction:column;align-items:center;padding:30px 26px 22px}
+#primeSplash .ps-badge{position:relative;width:64px;height:64px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:radial-gradient(circle at 50% 30%,rgba(255,255,255,.32),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.3);transition:background .5s,box-shadow .5s,transform .5s!important}
+#primeSplash .ps-badge i{transition:transform .4s!important}
+#primeSplash.s4 .ps-badge{background:radial-gradient(circle at 50% 30%,#5ee89a,#16a34a);border-color:rgba(255,255,255,.5);box-shadow:0 0 0 8px rgba(34,197,94,.18),0 0 0 18px rgba(34,197,94,.08),0 0 40px rgba(34,197,94,.55);transform:scale(1.08)}
+#primeSplash.s4 .ps-badge::before,#primeSplash.s4 .ps-badge::after{content:"";position:absolute;inset:-10px;border-radius:50%;border:2px solid rgba(74,222,128,.55);animation:prRing 1.6s ease-out infinite!important}
+#primeSplash.s4 .ps-badge::after{animation-delay:.8s!important}
+#primeSplash .ps-title{margin-top:14px;font-size:1.5rem;font-weight:600;letter-spacing:-.01em;transition:opacity .3s,transform .3s!important}
+#primeSplash .ps-sub{margin-top:4px;font-size:.82rem;color:rgba(255,255,255,.7);min-height:1.2em;transition:opacity .3s!important}
+#primeSplash .ps-stage{position:relative;width:180px;height:150px;margin:18px 0 10px}
+#primeSplash .ps-stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#primeSplash .ps-stage line{stroke:rgba(190,255,210,.95);stroke-width:2.5;stroke-linecap:round;stroke-dasharray:120;stroke-dashoffset:120;filter:drop-shadow(0 0 6px rgba(74,222,128,.9));transition:stroke-dashoffset .38s ease-out,opacity .3s!important}
+#primeSplash.s2 .ps-stage line{stroke-dashoffset:0}
+#primeSplash.s3 .ps-stage line{opacity:0}
+#primeSplash .ps-t{position:absolute;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;
+  background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.08));border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 20px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.3);
+  transition:left .5s cubic-bezier(.34,1.4,.64,1),top .5s cubic-bezier(.34,1.4,.64,1),transform .45s cubic-bezier(.34,1.56,.64,1),background .3s,opacity .3s,box-shadow .3s!important}
+#primeSplash.s2 .ps-t{background:linear-gradient(180deg,#3fd585,#169c4d);border-color:rgba(255,255,255,.45);box-shadow:0 0 18px rgba(34,197,94,.6),inset 0 1px 0 rgba(255,255,255,.4)}
+#primeSplash.s3 .ps-t{left:50%!important;top:50%!important;transform:scale(.4) rotate(45deg);opacity:0}
+#primeSplash .ps-ok{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:26px;color:#fff;
+  background:linear-gradient(180deg,#45df8d,#16a34a);box-shadow:0 0 0 6px rgba(34,197,94,.15),0 0 34px rgba(34,197,94,.7),inset 0 1px 0 rgba(255,255,255,.5);transform:scale(0) rotate(-20deg);transition:transform .5s cubic-bezier(.34,1.7,.64,1)!important}
+#primeSplash.s3 .ps-ok{transform:scale(1) rotate(0)}
+#primeSplash .ps-ok i{transform:scale(0);transition:transform .35s cubic-bezier(.34,1.7,.64,1) .18s!important}
+#primeSplash.s3 .ps-ok i{transform:scale(1)}
+#primeSplash.s4 .ps-stage{height:0;margin:8px 0 0;opacity:0;transition:height .45s cubic-bezier(.16,1,.3,1),opacity .2s,margin .45s!important}
+#primeSplash .ps-rows{width:100%;display:grid;gap:8px;margin-top:0;max-height:0;overflow:hidden;transition:max-height .5s cubic-bezier(.16,1,.3,1),margin .5s!important}
+#primeSplash.s4 .ps-rows{max-height:160px;margin-top:16px}
+#primeSplash .ps-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);text-align:right;opacity:0;transform:translateY(10px);transition:opacity .4s,transform .4s cubic-bezier(.16,1,.3,1)!important}
+#primeSplash.s4 .ps-row{opacity:1;transform:none}
+#primeSplash.s4 .ps-row:nth-child(2){transition-delay:.12s!important}
+#primeSplash .ps-row i.ic{width:30px;height:30px;border-radius:9px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);font-size:13px}
+#primeSplash .ps-row b{display:block;font-size:.8rem;font-weight:600}
+#primeSplash .ps-row small{display:block;font-size:.7rem;color:rgba(255,255,255,.55)}
+#primeSplash .ps-row .ok{margin-inline-start:auto;width:9px;height:9px;border-radius:50%;background:var(--pr-green,#22c55e);box-shadow:0 0 10px #22c55e}
+#primeSplash .ps-btn{width:100%;margin-top:16px;padding:.8rem 1rem;border-radius:16px;font-weight:600;font-size:.92rem;display:flex;align-items:center;justify-content:center;gap:8px;
+  background:#fff;color:#1d1713;transition:background .35s,color .35s,box-shadow .35s!important}
+#primeSplash .ps-btn .sp{width:14px;height:14px;border-radius:50%;border:2px solid rgba(29,23,19,.2);border-top-color:#1d1713;animation:prSpin .7s linear infinite!important}
+#primeSplash.s2 .ps-btn,#primeSplash.s3 .ps-btn{background:linear-gradient(180deg,#34d77a,#16a34a);color:#fff;box-shadow:0 12px 30px -10px rgba(34,197,94,.8)}
+#primeSplash.s4 .ps-btn{background:#fff;color:#1d1713}
+#primeSplash.out .ps-room{opacity:0;transform:scale(1.15);filter:blur(24px)}
+#primeSplash.out .ps-card{opacity:0;transform:scale(1.08) translateY(-12px);filter:blur(8px)}
+#primeSplash.out{pointer-events:none}
+#primeSplash.fade{opacity:0;transition:opacity .45s!important}
+
+@media (prefers-reduced-motion:reduce){
+  html[data-prime] #loginScreen *,html[data-prime] #loginScreen::before,html[data-prime] #loginScreen form::before{animation:none!important}
+}
+
+/* לוחות צד (עיצוב, ערכות, צ'אט, עוזרת): זכוכית אטומה מספיק לקריאה */
+html[data-prime][data-prime] :is(#dsPanel,#themePanel,#chatPanel,#noaPanel){background:var(--pr-modal)!important;-webkit-backdrop-filter:blur(26px) saturate(1.3);backdrop-filter:blur(26px) saturate(1.3);border:1px solid rgba(255,255,255,.35)!important;box-shadow:0 30px 70px -25px rgba(0,0,0,.55)!important}
+html[data-prime][data-mode=dark] :is(#dsPanel,#themePanel,#chatPanel,#noaPanel){border-color:rgba(255,255,255,.12)!important}
+</style>
+<style id="primeBootCss">
+/* ===== פריים: פס התראות מזכוכית (ברוח הסרגל העליון) ===== */
+html[data-prime][data-prime] #globalNotification{position:fixed;z-index:58;top:calc(var(--pr-hdr-b,98px) + 10px);left:50%;transform:translateX(-50%);width:min(680px,calc(100vw - 24px));
+  margin:0;padding:10px 12px 10px 10px;border-radius:20px;color:#fff!important;font-weight:600;
+  background:linear-gradient(90deg,rgba(242,166,60,.3),rgba(242,166,60,0) 45%),rgba(var(--pr-ink),.62)!important;
+  border:1px solid rgba(255,255,255,.18);border-top-color:rgba(255,255,255,.3);overflow:hidden;
+  -webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+  box-shadow:0 22px 44px -20px rgba(0,0,0,.7),0 0 0 1px rgba(242,166,60,.12),inset 0 1px 0 rgba(255,255,255,.15)!important;
+  animation:prToastIn .55s cubic-bezier(.16,1,.3,1) both!important}
+html[data-prime][data-prime] #globalNotification::before{content:"\f0f3";font-family:"Font Awesome 6 Free";font-weight:900;flex:none;width:34px;height:34px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;font-size:14px;color:#ffd08a;background:rgba(242,166,60,.2);border:1px solid rgba(242,166,60,.45);
+  box-shadow:0 0 16px rgba(242,166,60,.45);animation:prBell 1.6s ease-in-out .3s 2!important}
+html[data-prime][data-prime] #globalNotification::after{content:"";position:absolute;inset:auto 0 0 0;height:2px;transform-origin:right;
+  background:linear-gradient(90deg,#ffd08a,#f2a63c);box-shadow:0 0 8px #f2a63c;animation:prToastBar 5s linear both!important}
+html[data-prime][data-prime] #globalNotificationText{color:#fff!important;padding:0 12px;text-shadow:0 1px 8px rgba(0,0,0,.3)}
+html[data-prime][data-prime] #globalNotification>button{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff!important;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);line-height:1}
+html[data-prime][data-prime] #globalNotification>button:hover{background:rgba(255,255,255,.22)}
+@keyframes prToastIn{from{opacity:0;transform:translate(-50%,-18px) scale(.96);filter:blur(8px)}to{opacity:1;transform:translateX(-50%);filter:none}}
+@keyframes prBell{0%,100%{transform:none}15%{transform:rotate(16deg)}30%{transform:rotate(-14deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-5deg)}}
+@keyframes prToastBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+/* פס "המשימות שלי" הכתום – באותו סגנון */
+html[data-prime][data-prime] #myTasksStrip{border-radius:18px!important;color:#fff!important;border:1px solid rgba(255,255,255,.18)!important;
+  background:linear-gradient(90deg,rgba(242,166,60,.32),rgba(242,166,60,0) 55%),rgba(var(--pr-ink),.58)!important;
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 16px 34px -20px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.14)!important}
+html[data-prime][data-prime] #myTasksStrip:hover{background:linear-gradient(90deg,rgba(242,166,60,.42),rgba(242,166,60,.05) 60%),rgba(var(--pr-ink),.66)!important}
+html[data-prime][data-prime] #myTasksStrip *{color:inherit!important}
+
+/* ===== פריים: מסך טעינה בכל כניסה לאתר ===== */
+html:not([data-prime]) #primeBoot{display:none!important}
+#primeBoot{position:fixed;inset:0;z-index:2147483100;display:flex;align-items:center;justify-content:center;overflow:hidden;direction:rtl;color:#fff;
+  font-family:'IBM Plex Sans Hebrew','Assistant',system-ui,sans-serif;background:rgb(var(--pr-ink));cursor:default}
+#primeBoot .pb-room{position:absolute;inset:-100px;background:var(--pr-room);filter:blur(40px) brightness(.72) saturate(1.25);transform:scale(1.06);animation:pbRoom 9s ease-in-out infinite alternate!important}
+#primeBoot .pb-room::after{content:"";position:absolute;inset:0;background:radial-gradient(55% 50% at 50% 46%,rgba(34,197,94,.12),rgba(0,0,0,0) 70%),radial-gradient(90% 80% at 50% 50%,rgba(15,9,5,0),rgba(15,9,5,.55))}
+@keyframes pbRoom{to{transform:scale(1.18) rotate(7deg) translate(-3%,2%)}}
+#primeBoot .pb-box{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;padding:34px 38px 28px;border-radius:34px;width:min(360px,calc(100vw - 40px));
+  background:linear-gradient(180deg,rgba(var(--pr-ink2),.5),rgba(var(--pr-ink),.62));border:1px solid rgba(255,255,255,.15);border-top-color:rgba(255,255,255,.28);
+  -webkit-backdrop-filter:blur(24px) saturate(1.3);backdrop-filter:blur(24px) saturate(1.3);box-shadow:0 50px 90px -30px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.15);
+  animation:pbIn .8s cubic-bezier(.16,1,.3,1) both!important;transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .5s,filter .6s!important}
+@keyframes pbIn{from{opacity:0;transform:translateY(24px) scale(.94);filter:blur(10px)}to{opacity:1;transform:none;filter:none}}
+#primeBoot .pb-orb{position:relative;width:96px;height:96px;margin-bottom:18px}
+#primeBoot .pb-orb .core{position:absolute;inset:14px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:26px;
+  background:radial-gradient(circle at 50% 28%,rgba(255,255,255,.35),rgba(255,255,255,.07));border:1px solid rgba(255,255,255,.3);
+  box-shadow:0 12px 26px -10px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.45);transition:background .5s,box-shadow .5s,transform .5s!important;animation:pbCore 2.4s ease-in-out infinite!important}
+@keyframes pbCore{50%{transform:scale(.94)}}
+#primeBoot .pb-orb .arc{position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 0deg,rgba(74,222,128,0) 0deg,rgba(74,222,128,.95) 70deg,rgba(74,222,128,0) 140deg,rgba(255,208,138,0) 180deg,rgba(255,208,138,.8) 250deg,rgba(255,208,138,0) 320deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(closest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));
+  filter:drop-shadow(0 0 6px rgba(74,222,128,.7));animation:pbSpin 1.4s linear infinite!important}
+#primeBoot .pb-orb .arc.b{inset:-10px;opacity:.55;animation-duration:2.6s!important;animation-direction:reverse!important}
+#primeBoot .pb-orb .ring{position:absolute;inset:6px;border-radius:50%;border:1px solid rgba(255,255,255,.2);animation:prRing 2.4s ease-out infinite!important}
+@keyframes pbSpin{to{transform:rotate(360deg)}}
+#primeBoot .pb-t{font-size:1.35rem;font-weight:600;letter-spacing:-.01em;text-shadow:0 2px 14px rgba(0,0,0,.4)}
+#primeBoot .pb-s{margin-top:4px;font-size:.82rem;color:rgba(255,255,255,.7);min-height:1.3em;transition:opacity .25s,transform .25s!important}
+#primeBoot .pb-s.sw{opacity:0;transform:translateY(4px)}
+#primeBoot .pb-bar{position:relative;width:100%;height:8px;margin-top:20px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1)}
+#primeBoot .pb-bar i{position:absolute;inset:0 0 0 auto;width:var(--pb,6%);border-radius:999px;background:linear-gradient(90deg,#16a34a,#4ade80);box-shadow:0 0 12px rgba(74,222,128,.7);transition:width .6s cubic-bezier(.16,1,.3,1)!important;overflow:hidden}
+#primeBoot .pb-bar i::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.55),rgba(255,255,255,0));transform:translateX(100%);animation:pbShim 1.2s ease-in-out infinite!important}
+@keyframes pbShim{to{transform:translateX(-100%)}}
+#primeBoot .pb-steps{display:flex;gap:6px;margin-top:16px;justify-content:center;flex-wrap:wrap}
+#primeBoot .pb-steps span{display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:11.5px;color:rgba(255,255,255,.6);background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);transition:all .35s!important}
+#primeBoot .pb-steps span b{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.3);transition:all .35s!important}
+#primeBoot .pb-steps span.run b{background:#ffd08a;box-shadow:0 0 8px #f2a63c;animation:prDot 1s ease-in-out infinite!important}
+#primeBoot .pb-steps span.ok{color:#fff;background:rgba(34,197,94,.16);border-color:rgba(74,222,128,.4)}
+#primeBoot .pb-steps span.ok b{background:#4ade80;box-shadow:0 0 8px #4ade80}
+#primeBoot .pb-steps span.warn{color:#ffd6b0;background:rgba(242,166,60,.14);border-color:rgba(242,166,60,.4)}
+#primeBoot .pb-steps span.warn b{background:#f2a63c}
+#primeBoot.done .pb-orb .core{background:radial-gradient(circle at 50% 30%,#5ee89a,#16a34a);box-shadow:0 0 0 8px rgba(34,197,94,.16),0 0 40px rgba(34,197,94,.6);animation:none!important;transform:scale(1.06)}
+#primeBoot.done .pb-orb .arc{opacity:0;transition:opacity .3s!important}
+#primeBoot.out{pointer-events:none}
+#primeBoot.out .pb-room{opacity:0;transition:opacity .7s!important}
+#primeBoot.out .pb-box{opacity:0;transform:scale(1.1);filter:blur(10px)}
+#primeBoot.gone{opacity:0;transition:opacity .45s!important}
+#primeBoot .pb-skip{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font-size:12px;color:rgba(255,255,255,.55);opacity:0;transition:opacity .4s!important;background:none;border:0;cursor:pointer}
+#primeBoot.slow .pb-skip{opacity:1}
+html[data-prime] #loginScreen.pl-reset form,html[data-prime] #loginScreen.pl-reset form>*,html[data-prime] #loginScreen.pl-reset::before{animation:none!important}
+</style>
+<style id="primeBgCss">
+.pr-bgs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+.pr-bgs button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px;border-radius:14px;border:2px solid transparent;background:var(--surface-2);color:var(--text);font-size:11px;font-weight:600;cursor:pointer;transition:border-color .2s,transform .2s}
+.pr-bgs button i{display:block;width:100%;height:44px;border-radius:10px;overflow:hidden;position:relative;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4),0 6px 14px -8px rgba(0,0,0,.5)}
+.pr-bgs button i::before{content:"";position:absolute;inset:-14px;background:inherit;filter:blur(7px) saturate(1.2)}
+.pr-bgs button.on{border-color:#16a34a;box-shadow:0 0 0 3px rgba(34,197,94,.2)}
+.pr-bgs button:hover{border-color:rgba(34,197,94,.5)}
+.pr-bgrow{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.pr-bgrow button{font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);cursor:pointer}
+.pr-bgrow button.on{background:#16a34a;color:#fff;border-color:#16a34a}
+#prBgWrap .pr-bgs{grid-template-columns:repeat(4,minmax(0,1fr))}
+</style>
+<script id="primeBgEarly">
+/* ===== פריים: רקעים צבעוניים עם מריחה וטשטוש (נשמר לכל משתמש) ===== */
+(function () {
+    const KEY = 'prime_bg_v1', R = document.documentElement;
+    const PAL = {
+        warm:     ['חמים (ברירת מחדל)', ['#e9dccb', '#cdb497'], ['#f4c98f', '#8fa36b', '#d9875e', '#b98f6a', '#fff1dc']],
+        sage:     ['מרווה',     ['#e3e9dc', '#b9c7a8'], ['#9fbf8a', '#e8dcb5', '#6f9a7a', '#cfe3c2', '#f7f3e6']],
+        ocean:    ['אוקיינוס',  ['#d8e6ea', '#9fbccb'], ['#7fb7c9', '#c4e3e0', '#4f84a8', '#e9d9c0', '#a6d1e6']],
+        dusk:     ['שקיעה',     ['#f0dccf', '#d9a99a'], ['#f3b38f', '#c98aa8', '#f6d6a8', '#9f86b8', '#ffe6d6']],
+        lavender: ['לבנדר',     ['#e7e0ef', '#c3b5d8'], ['#b59ad6', '#f0c3d6', '#8f86c9', '#f7e3ec', '#d8cdf0']],
+        rose:     ['ורוד אבקה', ['#f3e1e1', '#d9aeb0'], ['#e8939c', '#f6c8a8', '#c98794', '#fde6e0', '#e3b3c6']],
+        mono:     ['אפור חלבי', ['#e6e4e1', '#c4c0bb'], ['#ffffff', '#b5b0aa', '#d8d3cc', '#9c9790', '#efece8']],
+        night:    ['לילה',      ['#2a2d3d', '#171a26'], ['#3f4f8a', '#7b5ea8', '#1f6f78', '#c08457', '#2b3466']]
+    };
+    /* גוון הזכוכית הכהה (סרגל עליון, תפריט, כרטיס הכניסה) לכל רקע */
+    const INK = { warm: '43,33,25', sage: '30,40,32', ocean: '20,34,44', dusk: '50,31,36', lavender: '37,31,54', rose: '52,31,36', mono: '36,36,38', night: '16,18,30' };
+    const ink2 = v => v.split(',').map(x => Math.round(+x + (255 - x) * .14)).join(',');
+    const g = (c, w, h, x, y) => `radial-gradient(${w}% ${h}% at ${x}% ${y}%,${c} 0%,${c}00 72%)`;
+    const mesh = id => { const p = PAL[id] || PAL.warm, c = p[2];
+        return [g(c[0], 48, 55, 15, 20), g(c[1], 42, 50, 85, 15), g(c[2], 50, 55, 75, 80), g(c[3], 45, 50, 20, 85), g(c[4], 34, 38, 52, 48), `linear-gradient(160deg,${p[1][0]},${p[1][1]})`].join(','); };
+    const get = () => { let o = {}; try { o = JSON.parse(PrefStore.get(KEY)) || {}; } catch (e) {} return { p: PAL[o.p] ? o.p : 'warm', still: !!o.still }; };
+    function apply() { const o = get(), k = INK[o.p] || INK.warm; R.style.setProperty('--pr-room', mesh(o.p)); R.style.setProperty('--pr-ink', k); R.style.setProperty('--pr-ink2', ink2(k)); R.toggleAttribute('data-prbg-still', o.still); }
+    function set(k, v) { const o = get(); o[k] = v; try { PrefStore.set(KEY, JSON.stringify(o)); } catch (e) {} apply(); refresh(); }
+    function html() {
+        if (!R.hasAttribute('data-prime')) return '';
+        const o = get();
+        return `<div class="ds-h">🎨 רקע פריים – צבעים עם מריחה וטשטוש</div>
+        <div class="pr-bgs">${Object.entries(PAL).map(([id, p]) => `<button type="button" data-prbg="${id}" class="${o.p === id ? 'on' : ''}" title="${p[0]}"><i style="background:${mesh(id)}"></i><span>${p[0].replace(' (ברירת מחדל)', '')}</span></button>`).join('')}</div>
+        <div class="pr-bgrow"><button type="button" data-prbg-move="0" class="${!o.still ? 'on' : ''}">🌊 מריחה בתנועה איטית</button><button type="button" data-prbg-move="1" class="${o.still ? 'on' : ''}">⏸ רקע קבוע</button></div>`;
+    }
+    function refresh() {
+        try { if (window.dsRender) dsRender(); } catch (e) {}
+        const w = document.getElementById('prBgWrap'); if (w) w.innerHTML = html();
+    }
+    window.PrimeBg = { PAL, mesh, get, set, apply, html, refresh };
+    apply();
+    window.addEventListener('themechange', () => { apply(); refresh(); });
+    document.addEventListener('click', e => {
+        const b = e.target.closest && e.target.closest('[data-prbg],[data-prbg-move]'); if (!b) return;
+        e.preventDefault(); e.stopPropagation();
+        if (b.dataset.prbg) set('p', b.dataset.prbg); else set('still', b.dataset.prbgMove === '1');
+    }, true);
+})();
+</script>
     <!-- FontAwesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Google Fonts - Assistant -->
@@ -591,6 +1016,19 @@ html[data-navview=float3d] #navDrawer>#navViewPop{transform:none}
 </style>
 </head>
 <body class="locked bg-gray-100 text-gray-800 min-h-screen flex flex-col">
+
+    <!-- PRIME BOOT LOADER: מסך טעינה עד שהמערכת והנתונים מהשרת מוכנים -->
+    <div id="primeBoot" role="status" aria-live="polite">
+        <div class="pb-room"></div>
+        <div class="pb-box">
+            <div class="pb-orb"><span class="arc b"></span><span class="arc"></span><span class="ring"></span><span class="core"><i class="fa-solid fa-boxes-stacked"></i></span></div>
+            <div class="pb-t" id="pbTitle">ניהול ובקרה חשבות</div>
+            <div class="pb-s" id="pbSub">טוען את המערכת…</div>
+            <div class="pb-bar"><i id="pbFill"></i></div>
+            <div class="pb-steps"><span id="pbS1" class="run"><b></b>מערכת</span><span id="pbS2"><b></b>שרת</span><span id="pbS3"><b></b>נתונים</span></div>
+        </div>
+        <button type="button" class="pb-skip" id="pbSkip">המשך בלי לחכות ←</button>
+    </div>
 
     <!-- LOGIN SCREEN -->
     <div id="loginScreen" class="fixed inset-0 z-[100] bg-slate-900 flex items-center justify-center p-4">
@@ -8130,6 +8568,7 @@ function chAdmClose() {
         <p class="text-xs font-bold text-gray-500 mb-1.5">ערכות נושא</p>
         <div id="themeGrid" class="grid grid-cols-2 gap-2"></div>
     </div>
+    <div id="prBgWrap"></div>
     <div class="space-y-2">
         <div class="flex items-center justify-between">
             <p class="text-xs font-bold text-gray-500">התאמה אישית של צבעים</p>
@@ -9038,6 +9477,7 @@ const fontDone = {};
 function loadFont(f) { if (!GF[f] || fontDone[f]) return; fontDone[f] = 1; const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=' + GF[f] + '&display=swap'; document.head.appendChild(l); }
 
 const PRESETS = [
+  ['prime', '🪟', 'פריים – זכוכית חמה (מומלץ)', {}],
   ['default', '💎', 'ברירת מחדל: זכוכית מרחפת', {}],
   ['classic', '🗂️', 'קלאסי (העיצוב הישן)', {}],
   ['gold3d', '✨', 'תלת־ממד זהב', { fx: 'float', depth: 75, btn3d: true, rows3d: true, head3d: true, enter: true, modal3d: true, icon3d: true, bg: 'stripes-move', pal: 'gold', bgInt: 35, bgSpeed: 35, navView: 'float3d' }],
@@ -9393,7 +9833,7 @@ function build() {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.tab) { tab = b.dataset.tab; render(); }
     else if (b.dataset.pal) { D.pal = b.dataset.pal; apply(D); render(); }
-    else if (b.dataset.pre) { const p = PRESETS.find(x => x[0] === b.dataset.pre); D = p[0] === 'default' ? Object.assign({}, DEF) : Object.assign({}, DEF, OFF, p[3]); apply(D); render(); }
+    else if (b.dataset.pre) { const p = PRESETS.find(x => x[0] === b.dataset.pre); D = (p[0] === 'default' || p[0] === 'prime') ? Object.assign({}, DEF) : Object.assign({}, DEF, OFF, p[3]); if (window.Theme) { if (p[0] === 'prime') Theme.setTheme('prime'); else if (Theme.get().theme === 'prime') Theme.setTheme('classic'); } apply(D); render(); }
     else if (b.dataset.k && b.dataset.v !== undefined) set(b.dataset.k, conv(b.dataset.k, b.dataset.v));
     else if (b.dataset.act === 'save') save();
     else if (b.dataset.act === 'cancel') cancel();
@@ -10491,7 +10931,7 @@ const rerender = () => { if (window.dsRender) dsRender(); };
 /* ---------- סגנון ממשק ---------- */
 const SKINS = [['modern', '✨ מודרני'], ['soft', '☁️ רך'], ['glow', '🌌 כהה זוהר'], ['container', '📦 קלאסי']];
 const skinGet = () => PG('ui_skin_v1', 'glow');
-function applySkin() { const v = skinGet(); if (v === 'container') R.removeAttribute('data-skin'); else R.setAttribute('data-skin', v); }
+function applySkin() { if (R.hasAttribute('data-prime')) { R.setAttribute('data-skin', 'prime'); return; } const v = skinGet(); if (v === 'container') R.removeAttribute('data-skin'); else R.setAttribute('data-skin', v); }
 function skinSet(v) { PS('ui_skin_v1', v); applySkin(); }
 const HDEF = { st: 'solid', sz: 'normal', sh: 'round', sticky: true };
 const hsGet = () => Object.assign({}, HDEF, PG('hdr_style_v1', {}));
@@ -32278,6 +32718,239 @@ input[type=date].dt-typing,input[type=month].dt-typing,input[type=datetime-local
   window.addEventListener('input', hold, true);
   window.addEventListener('change', hold, true);
   document.addEventListener('focusout', e => { const t = e.target; if (isD(t)) { t._dtKey = false; commit(t); } }, true);
+})();
+</script>
+
+<style id="primeBootCss2">
+html[data-prime][data-prime] #globalNotification.pr-re,html[data-prime][data-prime] #globalNotification.pr-re::before,html[data-prime][data-prime] #globalNotification.pr-re::after{animation:none!important}
+</style>
+<script id="primeBootJs">
+/* ===== פריים: מסך טעינה בכניסה לאתר + פס התראות ===== */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), R = document.documentElement;
+/* מצב הסנכרון מול השרת: none = אין ענן מוגדר | wait = עדיין טוען | ok = הנתונים הגיעו */
+window.primeCloudState = function () {
+    try {
+        if (localStorage.getItem('inventory_fb_disabled')) return 'none';
+        const c = typeof getFirebaseConfig === 'function' ? getFirebaseConfig() : null;
+        if (!c || !c.dbUrl) return 'none';
+        if (typeof cloudInitialLoaded !== 'undefined' && cloudInitialLoaded) return 'ok';
+        return 'wait';
+    } catch (e) { return 'none'; }
+};
+const fbUp = () => { try { return typeof isFirebaseConnected !== 'undefined' && !!isFirebaseConnected; } catch (e) { return false; } };
+
+/* ---------- פס ההתראות: מיקום מתחת לסרגל העליון והפעלה מחדש של האנימציה ---------- */
+const hdr = document.querySelector('body>header');
+const hdrB = () => { try { if (hdr) R.style.setProperty('--pr-hdr-b', Math.max(0, Math.round(hdr.getBoundingClientRect().bottom)) + 'px'); } catch (e) { } };
+hdrB(); addEventListener('resize', hdrB);
+if (window.ResizeObserver && hdr) new ResizeObserver(hdrB).observe(hdr);
+const sn = window.showNotification;
+if (typeof sn === 'function') window.showNotification = function () {
+    hdrB();
+    const el = $('globalNotification');
+    if (el) { el.classList.add('pr-re'); void el.offsetWidth; el.classList.remove('pr-re'); el._prUntil = Date.now() + 4900; }
+    return sn.apply(this, arguments);
+};
+/* כל התראה מוצגת 5 שניות מלאות (טיימר של התראה קודמת לא מעלים התראה חדשה) */
+const gn = $('globalNotification');
+if (gn) new MutationObserver(() => { if (gn.classList.contains('hidden') && gn._prUntil && Date.now() < gn._prUntil) { gn.classList.remove('hidden'); clearTimeout(gn._prT); gn._prT = setTimeout(() => gn.classList.add('hidden'), gn._prUntil - Date.now() + 100); } }).observe(gn, { attributes: true, attributeFilter: ['class'] });
+const dn = window.dismissNotification;
+if (typeof dn === 'function') window.dismissNotification = function () { if (gn) gn._prUntil = 0; return dn.apply(this, arguments); };
+
+/* ---------- מסך הטעינה ---------- */
+const B = $('primeBoot');
+if (!B) return;
+if (!R.hasAttribute('data-prime') || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) { B.remove(); return; }
+const t0 = Date.now(), MIN = 1200, MAX = 12000;
+const fill = p => { const f = $('pbFill'); if (f) f.style.setProperty('--pb', p + '%'); };
+let subT = 0;
+const sub = t => { const s = $('pbSub'); if (!s || s.textContent === t) return; s.classList.add('sw'); clearTimeout(subT); subT = setTimeout(() => { s.textContent = t; s.classList.remove('sw'); }, 180); };
+const step = (n, st) => { const s = $('pbS' + n); if (s) s.className = st || ''; };
+try { const bt = $('brandTitle'); if (bt && bt.textContent.trim()) $('pbTitle').textContent = bt.textContent.trim(); } catch (e) { }
+fill(18);
+
+let ended = false;
+function finish(final, sText) {
+    if (ended) return; ended = true;
+    if (sText) sub(sText);
+    if (final) { fill(100); B.classList.add('done'); }
+    const wait = Math.max(0, MIN - (Date.now() - t0)) + (final ? 550 : 250);
+    setTimeout(() => {
+        B.classList.add('out');
+        setTimeout(() => B.classList.add('gone'), 380);
+        setTimeout(() => { B.remove(); dispatchEvent(new Event('primeboot-done')); }, 900);
+    }, wait);
+}
+$('pbSkip').addEventListener('click', () => finish(false));
+setTimeout(() => B.classList.add('slow'), 4500);
+
+const inApp = () => { const ls = $('loginScreen'); return !document.body.classList.contains('locked') && (!ls || ls.classList.contains('hidden')); };
+function decide() {
+    step(1, 'ok'); fill(45);
+    if (!inApp()) { /* מסך כניסה – החיבור לשרת יתחיל אחרי ההתחברות */
+        step(2, 'ok'); step(3, 'ok'); sub('מוכן לכניסה'); finish(true); return;
+    }
+    step(2, 'run'); sub('מתחבר לשרת…'); fill(60);
+    const iv = setInterval(() => {
+        const st = primeCloudState(), dt = Date.now() - t0;
+        if (st === 'none') { clearInterval(iv); step(2, 'warn'); step(3, 'ok'); finish(true, 'עבודה מקומית במכשיר זה'); return; }
+        if (st === 'ok') { clearInterval(iv); step(2, 'ok'); step(3, 'ok'); finish(true, 'הנתונים מעודכנים ✓'); return; }
+        if (fbUp()) { step(2, 'ok'); step(3, 'run'); sub('מסנכרן נתונים מהשרת…'); fill(Math.min(92, 78 + dt / 600)); }
+        else fill(Math.min(74, 60 + dt / 500));
+        if (dt > MAX) { clearInterval(iv); step(fbUp() ? 2 : 2, fbUp() ? 'ok' : 'warn'); step(3, 'warn'); finish(true, 'אין תגובה מהשרת – ממשיכים במצב מקומי'); }
+    }, 150);
+}
+const go = () => setTimeout(decide, 250);
+if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+/* גיבוי: אם משהו נתקע – לא משאירים את מסך הטעינה */
+setTimeout(() => finish(false), MAX + 4000);
+})();
+</script>
+<style id="primeCss2">
+html[data-prime] #loginScreen.pl-ready form,html[data-prime] #loginScreen.pl-ready form>*{animation:none!important}
+html[data-prime] #loginScreen.pl-ready.pl-err form{animation:prShake .5s cubic-bezier(.36,.07,.19,.97) both!important}
+</style>
+<script id="primeBgHook">
+(function () {
+    if (!window.PrimeBg) return;
+    const th = window.dsThemeHtml;
+    window.dsThemeHtml = function () { return PrimeBg.html() + (th ? th() : ''); };
+    const ts = window.themeSyncUI;
+    if (typeof ts === 'function') window.themeSyncUI = function () { const r = ts.apply(this, arguments); try { PrimeBg.refresh(); } catch (e) {} return r; };
+    PrimeBg.refresh();
+})();
+</script>
+<script id="primeJs">
+/* ===== ערכת "פריים": קישוטי מסך הכניסה, מצבי "מאמת" / שגיאה ואנימציית "אומת" אחרי כניסה ===== */
+(function () {
+'use strict';
+const $ = id => document.getElementById(id), R = document.documentElement;
+const on = () => R.hasAttribute('data-prime');
+const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const ls = $('loginScreen'), form = ls && ls.querySelector('form');
+if (!ls || !form) return;
+
+/* ---- קישוטים: תג אייקון וגלולה צפה ---- */
+const head = form.firstElementChild;
+if (head && !$('plBadge')) head.insertAdjacentHTML('afterbegin', '<div id="plBadge" aria-hidden="true"><i class="fa-solid fa-lock"></i><span class="pl-dot"></span></div>');
+if (!$('plDock')) ls.insertAdjacentHTML('beforeend', '<div id="plDock" aria-hidden="true"><span><i class="pl-live"></i>חיבור מאובטח</span><span><i class="fa-regular fa-clock"></i><b id="plClock"></b></span><span id="plDay"></span></div>');
+const DAYS = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
+function clock() {
+    const d = new Date(), c = $('plClock'), w = $('plDay');
+    if (c) c.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    if (w) w.textContent = 'יום ' + DAYS[d.getDay()] + ' · ' + d.getDate() + '/' + (d.getMonth() + 1);
+}
+clock(); setInterval(clock, 15000);
+/* כשיש לוגו מותאם – מציגים אותו במקום התג */
+const logo = $('loginLogo');
+const logoChk = () => ls.classList.toggle('pl-haslogo', !!(logo && logo.innerHTML.trim()));
+if (logo) { logoChk(); new MutationObserver(logoChk).observe(logo, { childList: true, subtree: true }); }
+
+/* ---- כניסת הכרטיס פעם אחת בכל הצגה של המסך ---- */
+let readyT = 0;
+function arm() { ls.classList.remove('pl-ready', 'pl-err', 'pl-busy'); clearTimeout(readyT); readyT = setTimeout(() => ls.classList.add('pl-ready'), 1500); }
+new MutationObserver(ms => { if (ms.some(m => /(^|\s)hidden(\s|$)/.test(m.oldValue || '')) && !ls.classList.contains('hidden')) arm(); }).observe(ls, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
+arm();
+/* אחרי מסך הטעינה – מריצים שוב את כניסת הכרטיס כדי שיראו אותה */
+addEventListener('primeboot-done', () => {
+    if (ls.classList.contains('hidden')) return;
+    ls.classList.add('pl-reset'); void form.offsetWidth; ls.classList.remove('pl-reset'); arm();
+});
+
+/* ---- "מאמת..." בזמן בדיקה מול הענן ---- */
+const btn = $('loginBtn');
+if (btn) new MutationObserver(() => { const v = btn.textContent.trim() === 'בודק...'; if (ls.classList.contains('pl-busy') !== v) ls.classList.toggle('pl-busy', v); }).observe(btn, { childList: true, characterData: true, subtree: true });
+
+/* ---- שגיאה: רעידה ---- */
+const err = $('loginError');
+if (err) new MutationObserver(() => {
+    if (err.classList.contains('hidden')) return;
+    ls.classList.remove('pl-err'); void form.offsetWidth; ls.classList.add('pl-err');
+    clearTimeout(err._t); err._t = setTimeout(() => ls.classList.remove('pl-err'), 1400);
+}).observe(err, { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true });
+
+/* ---- אנימציית "אומת" אחרי כניסה מוצלחת ---- */
+let armedAt = 0;
+form.addEventListener('submit', () => { armedAt = Date.now(); }, true);
+function who() { try { return (typeof me === 'function' && me()) || null; } catch (e) { return null; } }
+function splash(rect) {
+    const u = who() || {}, guest = u.id === 'guest';
+    const name = guest ? 'אורח' : (u.name || '');
+    const el = document.createElement('div');
+    el.id = 'primeSplash';
+    el.innerHTML = `<div class="ps-room"></div>
+      <div class="ps-card" style="left:${rect.left}px;top:${rect.top}px;width:${rect.width}px;min-height:${Math.min(rect.height, 480)}px">
+        <div class="ps-badge"><i class="fa-solid fa-shield-halved"></i></div>
+        <div class="ps-title">מאמת את הפרטים…</div>
+        <div class="ps-sub">רגע אחד, בודקים הרשאות ומכשיר</div>
+        <div class="ps-stage"><svg viewBox="0 0 180 150"><line x1="40" y1="30" x2="140" y2="120"/><line x1="140" y1="30" x2="40" y2="120"/></svg>
+          <div class="ps-t" style="left:50%;top:50%"><i class="fa-solid fa-user"></i></div>
+          <div class="ps-t" style="left:50%;top:50%"><i class="fa-solid fa-key"></i></div>
+          <div class="ps-t" style="left:50%;top:50%"><i class="fa-solid fa-fingerprint"></i></div>
+          <div class="ps-t" style="left:50%;top:50%"><i class="fa-solid fa-laptop"></i></div>
+          <div class="ps-ok"><i class="fa-solid fa-check"></i></div></div>
+        <div class="ps-rows">
+          <div class="ps-row"><i class="ic fa-solid fa-user-check"></i><div><b>${guest ? 'כניסת אורח' : 'המשתמש אומת'}</b><small>${esc(guest ? 'צפייה בלבד' : (u.username || name))}</small></div><span class="ok"></span></div>
+          <div class="ps-row"><i class="ic fa-solid fa-shield-halved"></i><div><b>הרשאות נטענו</b><small>${esc(u.roleTitle || '')}</small></div><span class="ok"></span></div>
+        </div>
+        <div class="ps-btn"><span class="sp"></span><span class="tx">מאמת…</span></div>
+      </div>`;
+    document.body.appendChild(el);
+    const q = s => el.querySelector(s), tiles = [...el.querySelectorAll('.ps-t')];
+    const corners = [[40, 30], [140, 30], [40, 120], [140, 120]];
+    const T = [];
+    const at = (ms, f) => T.push(setTimeout(f, ms));
+    let done = false;
+    const finish = () => {
+        if (done) return; done = true; T.forEach(clearTimeout);
+        el.classList.add('out'); setTimeout(() => el.classList.add('fade'), 250); setTimeout(() => el.remove(), 800);
+    };
+    el.addEventListener('click', finish);
+    requestAnimationFrame(() => tiles.forEach((t, i) => { t.style.left = (corners[i][0] / 180 * 100) + '%'; t.style.top = (corners[i][1] / 150 * 100) + '%'; t.style.transitionDelay = (i * 60) + 'ms'; }));
+    at(560, () => { el.classList.add('s2'); q('.ps-btn').innerHTML = '<i class="fa-solid fa-check"></i><span>אומת</span>'; tiles.forEach(t => t.style.transitionDelay = '0ms'); });
+    at(1000, () => el.classList.add('s3'));
+    at(1450, () => {
+        el.classList.add('s4');
+        q('.ps-badge').innerHTML = '<i class="fa-solid fa-check"></i>';
+        q('.ps-title').textContent = 'ברוך הבא' + (name ? ', ' + name : '');
+        q('.ps-sub').textContent = 'הכניסה אומתה והמערכת מוכנה';
+        q('.ps-btn').innerHTML = '<span>כניסה למערכת</span><i class="fa-solid fa-arrow-left"></i>';
+    });
+    /* אחרי "ברוך הבא": אם הנתונים מהשרת עוד לא הגיעו – מחכים להם (עד 10 שניות) */
+    at(2300, () => {
+        const cs = () => (window.primeCloudState ? primeCloudState() : 'none');
+        if (cs() !== 'wait') { at(300, finish); return; }
+        const b = q('.ps-btn'), t1 = Date.now();
+        b.innerHTML = '<span class="sp"></span><span>מסנכרן נתונים מהשרת…</span>';
+        const iv = setInterval(() => {
+            if (done) return clearInterval(iv);
+            const st = cs(), late = Date.now() - t1 > 10000;
+            if (st === 'wait' && !late) return;
+            clearInterval(iv);
+            b.innerHTML = st === 'ok' ? '<i class="fa-solid fa-check"></i><span>הנתונים עודכנו</span>' : '<i class="fa-solid fa-wifi"></i><span>ממשיכים במצב מקומי</span>';
+            setTimeout(finish, 650);
+        }, 150);
+    });
+}
+function hook() {
+    const orig = window.enterApp;
+    if (typeof orig !== 'function' || orig.__prime) return;
+    const w = function () {
+        let rect = null;
+        try {
+            if (on() && !calm() && Date.now() - armedAt < 20000 && !ls.classList.contains('hidden')) rect = form.getBoundingClientRect();
+        } catch (e) { }
+        armedAt = 0;
+        const r = orig.apply(this, arguments);
+        if (rect && rect.width) { try { splash(rect); } catch (e) { console.warn('prime splash', e); } }
+        return r;
+    };
+    w.__prime = true; window.enterApp = w;
+}
+hook();
 })();
 </script>
 
