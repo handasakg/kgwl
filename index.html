@@ -12,7 +12,7 @@ document.documentElement.setAttribute('data-ds-motion','off');})();
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>מערכת ניהול ובקרה חשבות</title>
     <!-- PWA: התקנה כאפליקציה במכשיר נייד -->
-    <link rel="manifest" href="manifest.webmanifest?v=5">
+    <link rel="manifest" href="manifest.webmanifest?v=6">
     <!-- צבע שורת הכותרת של החלון: רק בנייד. במחשב נשאר צבע הדפדפן הרגיל -->
     <meta name="theme-color" content="#12353b" media="(max-width: 768px)">
     <meta name="mobile-web-app-capable" content="yes">
@@ -32840,8 +32840,9 @@ const isLoaded = () => { try { return !!cloudInitialLoaded; } catch (e) { return
 function brandToBoot() {
     try {
         const t = $('brandTitle'), bt = $('lgxBootTitle'); if (t && bt && t.innerText.trim()) bt.textContent = t.innerText.trim();
-        const img = document.querySelector('#brandLogoContainer img'), bl = $('lgxBootLogo');
-        if (img && bl) { const cur = bl.querySelector('img'); if (!cur) { const i = bl.querySelector('i'); if (i) i.remove(); bl.insertAdjacentHTML('afterbegin', '<img alt="" src="' + esc(img.src) + '">'); } else if (cur.src !== img.src && img.getAttribute('src') !== window.KG_LOGO) cur.src = img.src; bl.classList.add('kg'); }
+        /* במסך הטעינה/החיבור תמיד הלוגו בלי "העתיד כאן." – גם אחרי שהלוגו מהשרת נטען */
+        const bl = $('lgxBootLogo'), mark = window.KG_LOGO_MARK;
+        if (bl && mark) { const i = bl.querySelector('i'); if (i) i.remove(); let cur = bl.querySelector('img'); if (!cur) { bl.insertAdjacentHTML('afterbegin', '<img alt="קריית גת">'); cur = bl.querySelector('img'); } if (cur.getAttribute('src') !== mark) cur.setAttribute('src', mark); bl.classList.add('kg'); }
     } catch (e) { }
 }
 
@@ -32947,7 +32948,8 @@ html:root body #loginScreen.lgx.lgx>form{margin:0 auto!important;flex:none}
 html:root body #loginScreen.lgx.lgx>.lgx-badge{margin:0 auto 4px!important}
 #loginScreen.lgx>.lgx-badge{position:relative;z-index:2;flex:none;margin:0 auto 4px;animation:lgxUp .8s cubic-bezier(.2,.9,.3,1) both}
 #loginScreen.lgx>.lgx-badge.lgx-kg{width:150px;height:150px}
-#loginScreen.lgx:has(#loginLogo:not(.hidden))>.lgx-badge{display:none}
+/* במסך הכניסה מוצג תמיד הלוגו בלי "העתיד כאן." (מעל הכרטיס) */
+html:root body #loginScreen.lgx #loginLogo{display:none!important}
 @media (max-height:700px){#loginScreen.lgx>.lgx-badge.lgx-kg{width:104px;height:104px}}
 </style>
 <script id="kgR3Js">
@@ -32965,7 +32967,7 @@ function footerFill() {
     const t = $('brandTitle'); $('kgfName').textContent = t ? t.innerText.trim() : '';
     $('kgfYear').textContent = new Date().getFullYear();
     const hi = document.querySelector('#brandLogoContainer img'), lg = $('kgfLogo');
-    const src = hi ? (hi.getAttribute('src') === window.KG_LOGO ? (window.KG_LOGO_MARK || window.KG_LOGO) : hi.getAttribute('src')) : '';
+    const src = window.KG_LOGO_MARK || (hi ? hi.getAttribute('src') : '');
     if (src) { if (lg.getAttribute('src') !== src) lg.src = src; lg.hidden = false; } else lg.hidden = true;
     const st = $('syncStatusTag'); if (st) $('kgfSync').innerHTML = st.innerHTML;
     const v = $('appVerN'); $('kgfVer').textContent = v ? 'גרסה ' + v.textContent : (window.__appVer ? 'גרסה ' + window.__appVer : '');
