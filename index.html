@@ -32958,10 +32958,9 @@ html:root body #loginScreen.lgx #loginLogo{display:none!important}
 const $ = id => document.getElementById(id), R = document.documentElement;
 /* ---------- חלק תחתון ---------- */
 const main = document.querySelector('body>main');
-if (main && !$('kgFooter')) {
-    main.insertAdjacentHTML('afterend', '<footer id="kgFooter" role="contentinfo"><div class="kgf-in"><div class="kgf-brand"><img id="kgfLogo" alt=""><span id="kgfName"></span></div><div class="kgf-sync" id="kgfSync"></div><div class="kgf-meta"><span>© <b id="kgfYear"></b></span><span id="kgfVer"></span></div></div></footer>');
-    document.body.insertAdjacentHTML('beforeend', '<div id="kgSafeBottom" aria-hidden="true"></div>');
-}
+/* שורת התחתית (לוגו, מצב חיבור, שנה וגרסה) הוסרה לבקשת המשתמש.
+   נשאר רק פס בצבע הכותרת מתחת לתוכן – באזור פס הניווט / המחוות של הטלפון (אנדרואיד ואייפון) */
+if (!$('kgSafeBottom')) document.body.insertAdjacentHTML('beforeend', '<div id="kgSafeBottom" aria-hidden="true"></div>');
 function footerFill() {
     const f = $('kgFooter'); if (!f) return;
     const t = $('brandTitle'); $('kgfName').textContent = t ? t.innerText.trim() : '';
