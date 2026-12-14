@@ -8266,6 +8266,7 @@ function chWatch() {
     const u = chUser(), d = chDb(), want = (u && d) ? u.id : null;
     const bn = chBanned(), pb = chById('presBtn'); if (pb && bn) pb.style.display = 'none'; if (bn && CH.open) { CH.open = false; chById('chatPanel').classList.add('hidden'); }
     if (want !== CH.uid) { chDetach(); if (want) chAttach(u, d); CH.uid = want; }
+    else if (want && CH.pr) { const w = chWho(u.id, { name: u.name, title: u.roleTitle }), k = w.name + '|' + w.title; if (CH.pk !== k) { CH.pk = k; CH.pr.update({ name: w.name, title: w.title }).catch(() => {}); } }
     chRender();
 }
 setInterval(chWatch, 2000);
@@ -8277,7 +8278,7 @@ function chAttach(u, d) {
     const on = (ref, ev, fn, errFn) => { ref.on(ev, fn, errFn); CH.refs.push([ref, ev, fn]); };
     on(d.ref('.info/serverTimeOffset'), 'value', s => { CH.offset = s.val() || 0; });
     on(d.ref('.info/connected'), 'value', s => {
-        if (s.val() === true) { pr.onDisconnect().remove(); pr.set({ name: u.name, title: u.roleTitle || '', ts: TS }).catch(chErr); }
+        if (s.val() === true) { pr.onDisconnect().remove(); const w = chWho(u.id, { name: u.name, title: u.roleTitle }); CH.pk = w.name + '|' + w.title; pr.set({ name: w.name, title: w.title, ts: TS }).catch(chErr); }
     });
     on(d.ref('presence'), 'value', s => { CH.pres = s.val() || {}; chRender(); }, chErr);
     const q = d.ref('chat').limitToLast(300);
@@ -8345,11 +8346,21 @@ function chIncoming(m) {
     else if (!(CH.open && CH.room === m.room) && typeof showNotification === 'function') showNotification('💬 ' + (m.name || '') + ': ' + String(m.text || '').slice(0, 60));
     chRender();
 }
+/* השם והתפקיד נלקחים תמיד מרשימת העובדים העדכנית לפי מזהה המשתמש (ולא מהשם שנשמר ברגע ההתחברות,
+   שיכול להיות ישן / שם ברירת מחדל שנראה כמו תפקיד אם הנתונים עוד לא נטענו מהענן) */
+function chWho(uid, o) {
+    o = o || {};
+    if (uid === 'guest') return { name: 'אורח', title: 'אורח (צפייה בלבד)' };
+    const e = (appData.employees || []).find(x => x.id === uid);
+    const name = String((e && e.name) || '').trim() || String(o.name || '').trim() || 'משתמש';
+    const title = String((e && e.roleTitle) || '').trim() || String(o.title || '').trim();
+    return { name, title };
+}
 function chOnline() {
     const out = {}, now = chNow();
     Object.entries(CH.pres || {}).forEach(([uid, ss]) => {
         const live = Object.values(ss || {}).filter(x => x && x.ts && now - x.ts < 240000);
-        if (live.length) out[uid] = { name: live[0].name, title: live[0].title, n: live.length };
+        if (live.length) { const w = chWho(uid, live.sort((a, b) => (b.ts || 0) - (a.ts || 0))[0]); out[uid] = { name: w.name, title: w.title, n: live.length }; }
     });
     return out;
 }
@@ -8362,7 +8373,7 @@ function chOpenRoom(r) { CH.room = r; CH.editing = null; CH.sig = ''; chRender()
 
 function chRender() {
     const u = chUser(), d = chDb();
-    const online = d ? chOnline() : (u ? { [u.id]: { name: u.name, title: u.roleTitle, n: 1 } } : {});
+    const online = d ? chOnline() : (u ? { [u.id]: Object.assign(chWho(u.id, { name: u.name, title: u.roleTitle }), { n: 1 }) } : {});
     const cnt = Object.keys(online).length;
     chById('presCount').textContent = cnt;
     chById('presDot').className = 'inline-block w-2 h-2 rounded-full ml-1.5 ' + (d ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400');
@@ -11223,7 +11234,7 @@ let pplSig = '', pplPrev = null;
 function pplNames() {
     let on = {}; try { if (typeof chDb === 'function' && chDb()) on = chOnline(); } catch (e) { }
     let u = null; try { u = chUser(); } catch (e) { }
-    if (u && !on[u.id]) on[u.id] = { name: u.name, title: u.roleTitle, n: 1 };
+    if (u && !on[u.id]) on[u.id] = Object.assign(typeof chWho === 'function' ? chWho(u.id, { name: u.name, title: u.roleTitle }) : { name: u.name, title: u.roleTitle }, { n: 1 });
     return Object.entries(on).map(([id, o]) => ({ id, name: String(o.name || ''), title: String(o.title || ''), n: o.n || 1, me: !!u && id === u.id }));
 }
 const pHue = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
@@ -30702,8 +30713,19 @@ function LD() {
   const d = appData.loginDocs;
   d.up = arr(d.up); d.rv = arr(d.rv); d.reqs = arr(d.reqs); d.gone = arr(d.gone); d.cx = arr(d.cx); d.cx.forEach(c => { c.seenBy = arr(c.seenBy); });
   d.reqs.forEach(r => { r.files = arr(r.files); r.seenR = arr(r.seenR); r.hist = arr(r.hist); });
+  d.dh = arr(d.dh);
+  if (!d.dhMig) {   /* חד-פעמי: מילוי ההיסטוריה ממחיקות שכבר נרשמו לפני שנוספה היסטוריית המחיקות */
+    d.dhMig = true;
+    d.reqs.forEach(r => r.hist.forEach(h => { if (h.a === 'del' || h.a === 'edit') d.dh.push({ id: uid('dh'), at: h.at, uid: r.uid, uname: r.uname, act: h.a, subj: r.subj, rid: r.id, fname: h.from, to: h.to, why: h.why, upAt: r.at }); }));
+    d.cx.forEach(c => {
+      arr(c.hist).forEach(h => { if (h.a === 'del' || h.a === 'edit') d.dh.push({ id: uid('dh'), at: h.at, uid: c.uid, uname: c.uname, act: h.a, subj: c.subj, rid: c.id, fname: h.from, to: h.to, why: h.why }); });
+      arr(c.files).forEach(n => d.dh.push({ id: uid('dh'), at: c.at, uid: c.uid, uname: c.uname, act: 'cancel', subj: c.subj, rid: c.id, fname: n, why: c.why }));
+    });
+  }
   return d;
 }
+/* היסטוריית מחיקות קבועה (פרטים בלבד – בלי הקובץ עצמו) */
+function dhAdd(o) { const d = LD(); d.dh.push(Object.assign({ id: uid('dh'), at: nowIso() }, o)); if (d.dh.length > 3000) d.dh = d.dh.slice(-3000); appData.loginDocs.dh = d.dh; }
 const ME = () => { try { return me(); } catch (e) { return null; } };
 const isAdm = u => !!u && u.role === 'admin';
 const isUp = u => !!u && !isAdm(u) && u.id !== 'guest' && (LD().up.includes(u.id) || u.uploadOnly === true);
@@ -30922,6 +30944,7 @@ async function replaceFile(rid, k, fl, why, act, st) {
   if (!r || !canMod(f)) { rmFile(m.id); throw new Error(LOCKED); }
   const at = nowIso(), old = f.name, oldFid = f.fid;
   r.hist.push({ a: act, from: old, to: fl.name, why, at });
+  dhAdd({ at, uid: r.uid, uname: r.uname, act, subj: r.subj, rid: r.id, fname: old, fsize: f.size, ftype: f.type || '', upAt: f.at || r.at, to: fl.name, why });
   Object.assign(f, { k: uid('k'), fid: m.id, name: fl.name, size: fl.size, type: fl.type || '', st: 'p', ed: { a: act, why, at, from: old } });
   r.seenR = []; r.upd = at;
   rmFile(oldFid);
@@ -30962,7 +30985,9 @@ async function cancelReq(rid, why) {
   const d = LD(), r = d.reqs.find(x => x.id === rid); if (!r) return;
   if (r.files.some(x => x.st === 'ok')) return alert(LOCKED);
   r.files.forEach(x => { if (!x.gone) rmFile(x.fid); });
-  appData.loginDocs.reqs = d.reqs.filter(x => x.id !== rid);
+  const at0 = nowIso();
+  r.files.forEach(x => dhAdd({ at: at0, uid: r.uid, uname: r.uname, act: 'cancel', subj: r.subj, rid: r.id, fname: x.name, fsize: x.size, ftype: x.type || '', upAt: x.at || r.at, st: x.st, why }));
+  appData.loginDocs.reqs = LD().reqs.filter(x => x.id !== rid);
   d.cx.push({ id: r.id, uid: r.uid, uname: r.uname, subj: r.subj, why, at: nowIso(), files: r.files.map(x => x.name), hist: r.hist, seenBy: [] });
   appData.loginDocs.cx = d.cx.slice(-200);
   log(`העלאת מסמכים: ${r.uname} ביטל/ה ומחק/ה את הבקשה "${r.subj}" (${r.files.length} קבצים) – סיבה: ${why}`);
@@ -31029,7 +31054,7 @@ async function send() {
       const f = sel[i]; msg(`⏳ מעלה ${i + 1} מתוך ${sel.length}: ${f.name}`);
       const m = await store(f);
       if (!m) { msg(`⚠️ העלאת "${f.name}" נכשלה. אף בקשה לא נשלחה – נסה שוב.`, true); return; }
-      files.push({ k: uid('k'), fid: m.id, name: f.name, size: f.size, type: f.type || '', st: 'p' });
+      files.push({ k: uid('k'), fid: m.id, name: f.name, size: f.size, type: f.type || '', st: 'p', at: nowIso() });
     }
     LD().reqs.push({ id: uid('lr'), uid: u.id, uname: u.name, subj, note: nt, at: nowIso(), files, seenR: [] });
     log(`העלאת מסמכים ממסך הכניסה: ${u.name} שלח/ה ${files.length} קבצים – "${subj}"`);
@@ -31147,6 +31172,7 @@ function centerBody() {
           ${pc ? `<span class="lgd-cn p" title="ממתינים לבדיקה">${pc} לבדיקה</span>` : ''}${ac ? `<span class="lgd-cn a" title="תקינים שטרם נמסרו">${ac} למסירה</span>` : ''}
           <button type="button" class="lgp-btn o s" data-a="fdl" data-u="${E(id)}" title="הורדת כל הקבצים המוצגים בתיקייה (ZIP)"><i class="fa-solid fa-file-zipper"></i> הורדת התיקייה</button>
           <button type="button" class="lgp-btn o s" data-a="mail" data-u="${E(id)}" title="שליחת קבצים לאימייל של המשתמש"><i class="fa-solid fa-envelope"></i> שליחה לאימייל</button>
+          ${LD().dh.some(h => h.uid === id) ? `<button type="button" class="lgp-btn o s" data-a="dhu" data-u="${E(id)}" title="היסטוריית המחיקות של המשתמש"><i class="fa-solid fa-clock-rotate-left"></i> מחיקות (${LD().dh.filter(h => h.uid === id).length})</button>` : ''}
           <i class="fa-solid fa-chevron-down ch"></i></div>
         ${op ? `<div class="lgd-fb">${list.map(({ r, fs }) => `<div class="lgp-rq"><div class="hd"><b>${E(r.subj)}</b><span>· ${fmt(r.at)}</span><span>· ${r.files.length} קבצים</span>
           ${isAdm(ME()) ? `<button type="button" class="lgp-btn o s" style="margin-inline-start:auto" data-a="delreq" data-r="${r.id}" title="מחיקת הבקשה"><i class="fa-solid fa-trash"></i></button>` : ''}</div>
@@ -31282,7 +31308,7 @@ function fileRow(r, f, num) {
 let cSig = '';
 function renderCenter(force) {
   const o = $('lgdCenter'); if (!o) return;
-  const s = JSON.stringify(LD().reqs) + cTab + cQ + '|' + cU + JSON.stringify(form) + [...closedF].join() + '|' + [...selK].join() + JSON.stringify((appData.employees || []).map(e => e.email || ''));
+  const s = JSON.stringify(LD().reqs) + LD().dh.length + cTab + cQ + '|' + cU + JSON.stringify(form) + [...closedF].join() + '|' + [...selK].join() + JSON.stringify((appData.employees || []).map(e => e.email || ''));
   if (!force && s === cSig) return; cSig = s;
   const bd = o.querySelector('.lgd-bd'), st = bd.scrollTop, qf = document.activeElement && document.activeElement.id === 'lgdQ';
   cmSeen = []; bd.innerHTML = centerBody(); bd.scrollTop = st; try { cmMark(); } catch (e) { }
@@ -31297,7 +31323,7 @@ function openCenter(tab, upId) {
   if (tab) cTab = tab; cU = upId || ''; form = null; cSig = '';
   const o = dlg('lgdCenter', '', 'fa-inbox', 'מסמכים שהועלו ממסך הכניסה', 'תיקייה לכל משתמש · בדיקה, דחייה עם סיבה, אישור, מסירה ושליחה לאימייל', '');
   /* כפתור מחשבון – רק במרכז הבדיקה (למי שמורשה לצפות ולאשר) */
-  o.querySelector('.lgd-hd .x').insertAdjacentHTML('beforebegin', `<button type="button" class="lgd-calc" data-ppopen="1" title="הגדרת התראות קופצות ובועיות לפי משתמש"><i class="fa-solid fa-sliders"></i> התראות ובועיות</button><button type="button" class="lgd-calc" id="lgdCalcBtn" title="מחשבון"><i class="fa-solid fa-calculator"></i> מחשבון</button>`);
+  o.querySelector('.lgd-hd .x').insertAdjacentHTML('beforebegin', `<button type="button" class="lgd-calc" data-ppopen="1" title="הגדרת התראות קופצות ובועיות לפי משתמש"><i class="fa-solid fa-sliders"></i> התראות ובועיות</button><button type="button" class="lgd-calc" data-a="dh" title="היסטוריית מחיקות של משתמשים"><i class="fa-solid fa-clock-rotate-left"></i> היסטוריית מחיקות</button><button type="button" class="lgd-calc" id="lgdCalcBtn" title="מחשבון"><i class="fa-solid fa-calculator"></i> מחשבון</button>`);
   $('lgdCalcBtn').addEventListener('click', e => {
     e.stopPropagation();
     if (!isRv(ME())) return;
@@ -31439,6 +31465,7 @@ async function onCenterClick(e) {
   const W = who();
   if (a === 'fold') { if (e.target.closest('[data-a="mail"]')) return; const id = b.dataset.u; closedF.has(id) ? closedF.delete(id) : closedF.add(id); return renderCenter(); }
   if (a === 'mail') { e.stopPropagation(); return mailDlg(b.dataset.u); }
+  if (a === 'dhu' || a === 'dh') { e.stopPropagation(); return openDh(b.dataset.u || cU || ''); }
   if (a === 'tab') { cTab = b.dataset.t; form = null; return renderCenter(); }
   if (a === 'nocu') { cU = ''; form = null; return renderCenter(); }
   if (a === 'cancel') { form = null; return renderCenter(); }
@@ -31565,6 +31592,60 @@ function extPop() {
   ).addEventListener('click', e => { if (e.target.closest('[data-go]')) { $('lgdExtPop')?.querySelector('[data-close]')?.click(); openCenter('ext'); } });
 }
 
+/* ---------- היסטוריית מחיקות של משתמשים (פרטים בלבד, בלי הקבצים) ---------- */
+const DH_ACT = { del: 'מחק/ה קובץ וצירף/ה אחר במקומו', edit: 'החליף/ה קובץ (עריכה)', cancel: 'ביטל/ה ומחק/ה את הבקשה' };
+const DH_ST = { p: 'ממתין לבדיקה', rej: 'נדחה', ok: 'תקין' };
+let dhU = '', dhQ = '', dhA = '';
+function dhRows() {
+  const q = dhQ.trim().toLowerCase();
+  return LD().dh.filter(h => (!dhU || h.uid === dhU) && (!dhA || h.act === dhA)
+    && (!q || [h.uname, empName(h.uid), h.subj, h.fname, h.to, h.why].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => String(b.at).localeCompare(String(a.at)));
+}
+function dhBody() {
+  const all = LD().dh, users = [...new Map(all.map(h => [h.uid, empName(h.uid) || h.uname || 'משתמש'])).entries()].sort((a, b) => a[1].localeCompare(b[1], 'he'));
+  const rows = dhRows(), td = 'style="padding:7px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top"';
+  const per = new Map(); rows.forEach(h => per.set(h.uid, (per.get(h.uid) || 0) + 1));
+  return `<div class="lgd-tb" style="gap:8px;flex-wrap:wrap">
+      <select id="dhU" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff;color:#0f172a"><option value="">כל המשתמשים (${all.length})</option>${users.map(([id, n]) => `<option value="${E(id)}" ${dhU === id ? 'selected' : ''}>${E(n)} (${all.filter(h => h.uid === id).length})</option>`).join('')}</select>
+      <select id="dhA" style="padding:6px 10px;border:1px solid #cbd5e1;border-radius:10px;font:inherit;background:#fff;color:#0f172a"><option value="">כל הפעולות</option>${Object.entries(DH_ACT).map(([k, n]) => `<option value="${k}" ${dhA === k ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <input type="search" id="dhQ" placeholder="חיפוש לפי משתמש, נושא, קובץ או סיבה" value="${E(dhQ)}" style="flex:1;min-width:180px">
+      <button type="button" class="lgp-btn o s" data-dhx="1" ${rows.length ? '' : 'disabled'}><i class="fa-solid fa-file-excel" style="color:#16a34a"></i> ייצוא ל-Excel</button></div>
+    <div style="font-size:12.5px;color:#475569;margin:6px 0 8px">נשמרים רק פרטי המחיקה (מי, מתי, איזה קובץ ולמה) – הקבצים עצמם נמחקו מהשרת. ${rows.length} רשומות${dhU ? '' : per.size ? ` · ${per.size} משתמשים` : ''}</div>
+    ${rows.length ? `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="background:#f8fafc;color:#475569;font-size:12px;text-align:right">
+      <th ${td}>#</th><th ${td}>תאריך ושעה</th><th ${td}>משתמש</th><th ${td}>פעולה</th><th ${td}>נושא הבקשה</th><th ${td}>הקובץ שנמחק</th><th ${td}>הועלה ב-</th><th ${td}>סטטוס בעת המחיקה</th><th ${td}>הוחלף בקובץ</th><th ${td}>סיבה</th></tr></thead><tbody>
+      ${rows.map((h, i) => `<tr><td ${td}>${rows.length - i}</td><td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top;white-space:nowrap">${fmt(h.at)}</td>
+        <td ${td}><b>${E(empName(h.uid) || h.uname || '')}</b></td>
+        <td ${td}><span class="lgd-st ${h.act === 'cancel' ? 'x' : 'p'}">${h.act === 'cancel' ? '<i class="fa-solid fa-trash"></i>' : '<i class="fa-solid fa-right-left"></i>'} ${E(DH_ACT[h.act] || h.act)}</span></td>
+        <td ${td}>${E(h.subj || '')}</td>
+        <td ${td}>${fIcon(h.fname || '')} ${E(h.fname || '')}${h.fsize ? `<small style="color:#64748b"> · ${size(h.fsize)}</small>` : ''}</td>
+        <td style="padding:7px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top;white-space:nowrap">${fmt(h.upAt) || '-'}</td>
+        <td ${td}>${E(DH_ST[h.st] || (h.act === 'cancel' ? '-' : 'ממתין לבדיקה'))}</td>
+        <td ${td}>${h.to ? E(h.to) : '-'}</td>
+        <td ${td}>${E(h.why || '-')}</td></tr>`).join('')}
+      </tbody></table></div>` : '<div class="lgp-empty">אין מחיקות להצגה</div>'}`;
+}
+function dhRender() { const o = $('lgdDh'); if (!o) return; const bd = o.querySelector('.lgd-bd'), qf = document.activeElement && document.activeElement.id === 'dhQ'; bd.innerHTML = dhBody(); if (qf) { const q = $('dhQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } }
+function dhExport() {
+  const rows = dhRows(); if (!rows.length) return;
+  const data = rows.map((h, i) => ({ '#': rows.length - i, 'תאריך ושעה': fmt(h.at), 'משתמש': empName(h.uid) || h.uname || '', 'פעולה': DH_ACT[h.act] || h.act, 'נושא הבקשה': h.subj || '', 'הקובץ שנמחק': h.fname || '', 'גודל': h.fsize ? size(h.fsize) : '', 'הועלה ב-': fmt(h.upAt), 'סטטוס בעת המחיקה': DH_ST[h.st] || (h.act === 'cancel' ? '' : 'ממתין לבדיקה'), 'הוחלף בקובץ': h.to || '', 'סיבה': h.why || '' }));
+  const nm = 'היסטוריית מחיקות' + (dhU ? ' - ' + (empName(dhU) || (rows[0] || {}).uname || '') : '') + ' ' + new Date().toLocaleDateString('he-IL').replace(/\./g, '-');
+  try {
+    const ws = XLSX.utils.json_to_sheet(data); ws['!cols'] = [6, 17, 18, 28, 28, 34, 17, 16, 30, 40].map(w => ({ wch: w })); ws['!views'] = [{ RTL: true }];
+    const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] }; XLSX.utils.book_append_sheet(wb, ws, 'היסטוריית מחיקות'); XLSX.writeFile(wb, nm + '.xlsx');
+  } catch (e) { alert('הייצוא נכשל: ' + (e.message || e)); }
+}
+function openDh(u) {
+  if (!isRv(ME())) return;
+  dhU = u || ''; dhQ = ''; dhA = '';
+  const o = dlg('lgdDh', '', 'fa-clock-rotate-left', 'היסטוריית מחיקות של משתמשים', 'כל קובץ / בקשה שמשתמש מחק ממסך הכניסה – מי, מתי, איזה קובץ ולמה (בלי הקובץ עצמו)', '');
+  o.addEventListener('change', e => { if (e.target.id === 'dhU') { dhU = e.target.value; dhRender(); } else if (e.target.id === 'dhA') { dhA = e.target.value; dhRender(); } });
+  o.addEventListener('input', e => { if (e.target.id === 'dhQ') { dhQ = e.target.value; dhRender(); } });
+  o.addEventListener('click', e => { if (e.target.closest('[data-dhx]')) dhExport(); });
+  dhRender();
+}
+window.openLoginDocsDeleteHistory = openDh;
+
 /* ---------- התראה למנהל / בודק: משתמש ביטל ומחק בקשה ---------- */
 function cxPop() {
   const u = ME(); if (!isRv(u) || $('lgdCxPop')) return;
@@ -31607,7 +31688,7 @@ function adminCard() {
     c = document.createElement('div'); c.id = 'lgdAdmin'; c.className = 'bg-white rounded-xl border p-4 space-y-3';
     const head = v.firstElementChild; head.insertAdjacentElement('afterend', c);
     c.addEventListener('change', onAdminChange);
-    c.addEventListener('click', e => { if (e.target.closest('[data-open]')) openCenter(pendCount() ? 'p' : awCount() ? 'aw' : 'all'); });
+    c.addEventListener('click', e => { if (e.target.closest('[data-dhopen]')) return openDh(''); if (e.target.closest('[data-open]')) openCenter(pendCount() ? 'p' : awCount() ? 'aw' : 'all'); });
   }
   c.style.display = allow ? '' : 'none'; if (!allow) return;
   const d = LD(), emps = (appData.employees || []).filter(e => e.role !== 'admin' && e.id !== 'guest');
@@ -31617,7 +31698,7 @@ function adminCard() {
       <label class="text-sm font-bold flex items-center gap-2 my-1"><i class="fa-solid fa-calendar-days text-red-600"></i> ימים לתיקון אחרי דחייה (ברירת מחדל): <input type="number" id="lgdA-fd" data-fd="1" min="1" max="365" value="${fixDays()}" style="width:80px;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px"></label>
       <label class="text-sm font-bold flex flex-wrap items-center gap-2 my-1"><i class="fa-solid fa-link text-indigo-600"></i> כתובת המערכת (לקישור שנשלח באימייל): <input type="url" id="lgdA-url" data-url="1" dir="ltr" value="${E(d.appUrl || '')}" placeholder="${E(appUrl() || 'https://...')}" style="min-width:260px;flex:1;padding:4px 8px;border:1px solid #cbd5e1;border-radius:8px;font-weight:400"></label>
       <p class="text-xs text-gray-500">משתמש שמסומן "העלאה בלבד" יראה אחרי ההתחברות רק מסך להעלאת קבצי PDF / Word – בלי גישה למערכת. מנהל המערכת ומי שמסומן "צפייה ובדיקה" יקבלו התראה אחרי ההתחברות, יוכלו לצפות במסמכים, לדחות עם סיבה או לאשר, ולמסור למשתמש קישור לצפייה או קובץ מאושר (המשתמש חייב לאשר הורדה – ואז הגישה נחסמת). לשני הסוגים מתווספת אוטומטית הרשאת העלאת קבצים.</p></div>
-      <div class="flex flex-wrap gap-2"><button type="button" data-ppopen="1" class="bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-sliders"></i> התראות קופצות ובועיות לפי משתמש</button><button type="button" data-open="1" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-inbox"></i> מרכז המסמכים${pc ? ` <span class="bg-red-600 text-white rounded-full px-2 text-xs" title="ממתינים לבדיקה">${pc}</span>` : ''}${ac ? ` <span class="bg-amber-500 text-white rounded-full px-2 text-xs" title="תקינים ממתינים למסירה">${ac}</span>` : ''}</button></div></div>
+      <div class="flex flex-wrap gap-2"><button type="button" data-dhopen="1" class="bg-white hover:bg-rose-50 text-rose-700 border border-rose-300 px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left"></i> היסטוריית מחיקות${d.dh.length ? ` <span class="bg-rose-600 text-white rounded-full px-2 text-xs">${d.dh.length}</span>` : ''}</button><button type="button" data-ppopen="1" class="bg-white hover:bg-indigo-50 text-indigo-700 border border-indigo-300 px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-sliders"></i> התראות קופצות ובועיות לפי משתמש</button><button type="button" data-open="1" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-semibold flex items-center gap-2"><i class="fa-solid fa-inbox"></i> מרכז המסמכים${pc ? ` <span class="bg-red-600 text-white rounded-full px-2 text-xs" title="ממתינים לבדיקה">${pc}</span>` : ''}${ac ? ` <span class="bg-amber-500 text-white rounded-full px-2 text-xs" title="תקינים ממתינים למסירה">${ac}</span>` : ''}</button></div></div>
     ${emps.length ? `<div class="overflow-x-auto"><table><thead><tr><th>עובד</th><th>שם משתמש</th><th>תפקיד</th><th class="c">העלאה בלבד ממסך הכניסה</th><th class="c">צפייה ובדיקת מסמכים</th><th>אימייל (לשליחת קבצים)</th></tr></thead><tbody>
       ${emps.map(e => `<tr${e.active === false ? ' style="opacity:.55"' : ''}><td class="font-semibold">${E(e.name)}</td><td dir="ltr" style="text-align:right">@${E(e.username || '')}</td><td>${E(e.roleTitle || '')}</td>
         <td class="c"><input type="checkbox" id="lgdA-up-${E(e.id)}" data-lg="up" data-id="${E(e.id)}" ${d.up.includes(e.id) || e.uploadOnly === true ? 'checked' : ''}></td>
@@ -31696,7 +31777,7 @@ function tick() {
 const _ea = window.enterApp;
 if (typeof _ea === 'function') window.enterApp = function () { try { lock(isUp(ME())); } catch (e) { } const r = _ea.apply(this, arguments); try { tick(); } catch (e) { console.warn('lgd', e); } return r; };
 const _lo = window.logout;
-if (typeof _lo === 'function') window.logout = function () { hidePortal(); lock(false); form = null; loginPopDone = ''; ['lgdCenter', 'lgdRvPop', 'lgdUpPop', 'lgdCxPop', 'lgdExtPop', 'lgdMail', 'lgdDonePop', 'lgdPpDlg'].forEach(i => $(i)?.remove()); try { chips(false); } catch (e) { } return _lo.apply(this, arguments); };
+if (typeof _lo === 'function') window.logout = function () { hidePortal(); lock(false); form = null; loginPopDone = ''; ['lgdCenter', 'lgdRvPop', 'lgdUpPop', 'lgdCxPop', 'lgdExtPop', 'lgdMail', 'lgdDonePop', 'lgdPpDlg', 'lgdDh'].forEach(i => $(i)?.remove()); try { chips(false); } catch (e) { } return _lo.apply(this, arguments); };
 const _ai = window.admPanelsInit;
 if (typeof _ai === 'function') window.admPanelsInit = function () { const r = _ai.apply(this, arguments); try { adminCard.__s = ''; adminCard(); } catch (e) { console.warn('lgd admin', e); } return r; };
 const _st = window.switchTab;
