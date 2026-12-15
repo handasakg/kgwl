@@ -7,6 +7,61 @@ var E=Element.prototype,si=E.scrollIntoView;E.scrollIntoView=function(o){return 
 ['scrollTo','scroll','scrollBy'].forEach(function(k){var w=window[k];if(w)window[k]=function(a,b){return typeof a==='object'?w.call(window,fix(a)):w.apply(window,arguments);};var e=E[k];if(e)E[k]=function(a,b){return typeof a==='object'?e.call(this,fix(a)):e.apply(this,arguments);};});
 document.documentElement.setAttribute('data-ds-motion','off');})();
 </script>
+<script id="searchDebounceJs">
+/* חיפוש בכל האתר: לא מרנדרים מחדש בכל אות. ממתינים עד שמפסיקים להקליד (או Enter / יציאה מהשדה),
+   ואם הרינדור החליף את תיבת החיפוש - הפוקוס והסמן חוזרים לאותו מקום, כך שאפשר להקליד ברצף בלי "קפיצות". */
+(function () {
+  var DELAY = 350, timers = new WeakMap();
+  var SKIP = /^(checkbox|radio|range|color|file|date|time|datetime-local|month|week|button|submit|reset|hidden|password)$/i;
+  var IDRE = /(^|[-_])(search|srch|q)$|search|^sq-|^(ctSearch|grSearch|evQ|groQ|dgAmQ|dtQ|subPickQ|bcpQ|inventorySearch|uxIcQ|lgdQ)$/i;
+  var PHRE = /חיפוש|חפש|search|🔍/i;
+  function isSearch(t) {
+    if (!t || t.tagName !== 'INPUT') return false;
+    if (SKIP.test(t.type || 'text')) return false;
+    if (t.hasAttribute('data-no-debounce')) return false;
+    if (t.id === 'loginUser' || t.id === 'loginPass') return false;
+    var d = t.dataset || {};
+    return PHRE.test(t.placeholder || '') || IDRE.test(t.id || '') || d.vp === 'q' || t.hasAttribute('data-oscx-q') || t.classList.contains('tk-q') || (t.type || '').toLowerCase() === 'search';
+  }
+  function findAgain(old, info) {
+    if (old.isConnected) return old;
+    if (info.id) { var n = document.getElementById(info.id); if (n && n.tagName === 'INPUT') return n; }
+    var all = document.querySelectorAll('input'), best = null, i;
+    for (i = 0; i < all.length; i++) {
+      var x = all[i];
+      if (info.ph && x.placeholder === info.ph && x.value === info.val && x.offsetParent !== null) { best = x; break; }
+    }
+    return best;
+  }
+  function restore(info) {
+    var ae = document.activeElement;
+    if (ae && ae !== document.body && ae !== document.documentElement) return;   /* המשתמש כבר במקום אחר */
+    var n = findAgain(info.el, info); if (!n || n === ae) return;
+    try { n.focus({ preventScroll: true }); var s = Math.min(info.s, n.value.length), e = Math.min(info.e, n.value.length); n.setSelectionRange(s, e); } catch (x) { }
+  }
+  function fire(el) {
+    var tm = timers.get(el); if (tm) { clearTimeout(tm); timers.delete(el); }
+    var info = { el: el, id: el.id, ph: el.placeholder, val: el.value, s: el.selectionStart == null ? el.value.length : el.selectionStart, e: el.selectionEnd == null ? el.value.length : el.selectionEnd };
+    var had = document.activeElement === el;
+    el.__sfPass = true;
+    try { el.dispatchEvent(new Event('input', { bubbles: true })); } finally { el.__sfPass = false; }
+    if (had) { restore(info); setTimeout(function () { restore(info); }, 40); setTimeout(function () { restore(info); }, 160); }
+  }
+  window.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || t.__sfPass || !isSearch(t)) return;
+    e.stopImmediatePropagation(); e.stopPropagation();
+    var old = timers.get(t); if (old) clearTimeout(old);
+    timers.set(t, setTimeout(function () { fire(t); }, DELAY));
+  }, true);
+  window.addEventListener('keydown', function (e) {
+    var t = e.target; if (e.key === 'Enter' && t && timers.has(t)) fire(t);
+  }, true);
+  window.addEventListener('focusout', function (e) {
+    var t = e.target; if (t && timers.has(t)) fire(t);
+  }, true);
+})();
+</script>
 
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
@@ -8262,17 +8317,19 @@ function chErr(e) { console.error('chat/presence', e); CH.err = (e && (e.code ||
 function chVisible(m) { return m.room === 'general' || String(m.room || '').split('__').includes(CH.uid); }
 function chDm(a, b) { return [a, b].sort().join('__'); }
 
+/* נוכחות (מחובר/לא מחובר) נרשמת לכל משתמש שנכנס - גם משתמש שהצ'אט חסום לו וגם משתמש "העלאת מסמכים בלבד" - כדי שהאדמין יראה את כולם */
+function chPresUser() { try { if (chById('loginScreen').classList.contains('hidden')) { const m = me(); return (m && m.id !== 'guest') ? m : null; } } catch (e) {} return null; }
 function chWatch() {
-    const u = chUser(), d = chDb(), want = (u && d) ? u.id : null;
+    const u0 = chUser(), u = u0 || chPresUser(), po = !u0, d = chDb(), want = (u && d) ? u.id : null;
     const bn = chBanned(), pb = chById('presBtn'); if (pb && bn) pb.style.display = 'none'; if (bn && CH.open) { CH.open = false; chById('chatPanel').classList.add('hidden'); }
-    if (want !== CH.uid) { chDetach(); if (want) chAttach(u, d); CH.uid = want; }
+    if (want !== CH.uid || (want && po !== !!CH.po)) { chDetach(); if (want) chAttach(u, d, po); CH.uid = want; }
     else if (want && CH.pr) { const w = chWho(u.id, { name: u.name, title: u.roleTitle }), k = w.name + '|' + w.title; if (CH.pk !== k) { CH.pk = k; CH.pr.update({ name: w.name, title: w.title }).catch(() => {}); } }
     chRender();
 }
 setInterval(chWatch, 2000);
 
-function chAttach(u, d) {
-    CH.uid = u.id; CH.ready = false; CH.msgs = []; CH.err = '';
+function chAttach(u, d, po) {
+    CH.uid = u.id; CH.po = !!po; CH.ready = false; CH.msgs = []; CH.err = '';
     const TS = firebase.database.ServerValue.TIMESTAMP;
     const pr = d.ref('presence/' + u.id + '/' + CH.sess); CH.pr = pr;
     const on = (ref, ev, fn, errFn) => { ref.on(ev, fn, errFn); CH.refs.push([ref, ev, fn]); };
@@ -8280,13 +8337,14 @@ function chAttach(u, d) {
     on(d.ref('.info/connected'), 'value', s => {
         if (s.val() === true) { pr.onDisconnect().remove(); const w = chWho(u.id, { name: u.name, title: u.roleTitle }); CH.pk = w.name + '|' + w.title; pr.set({ name: w.name, title: w.title, ts: TS }).catch(chErr); }
     });
+    if (po) { CH.hb = setInterval(() => pr.update({ ts: TS }).catch(() => {}), 25000); return; }   /* נוכחות בלבד (בלי צ'אט) */
     on(d.ref('presence'), 'value', s => { CH.pres = s.val() || {}; chRender(); }, chErr);
     const q = d.ref('chat').limitToLast(300);
     on(q, 'child_added', s => { const m = s.val() || {}; m.id = s.key; CH.msgs.push(m); chIncoming(m); }, chErr);
     on(q, 'child_changed', s => { const m = s.val() || {}; m.id = s.key; const i = CH.msgs.findIndex(x => x.id === s.key); if (i >= 0) CH.msgs[i] = m; else CH.msgs.push(m); CH.sig = ''; chRender(); }, chErr);
     on(q, 'child_removed', s => { CH.msgs = CH.msgs.filter(x => x.id !== s.key); CH.sig = ''; chRender(); }, chErr);
     q.once('value', () => { CH.ready = true; chRender(); chUrgCheck(); }, chErr);
-    CH.hb = setInterval(() => pr.update({ ts: TS }).catch(() => {}), 60000);
+    CH.hb = setInterval(() => pr.update({ ts: TS }).catch(() => {}), 25000);
 }
 function chDetach() {
     CH.refs.forEach(([r, ev, fn]) => { try { r.off(ev, fn); } catch (e) {} }); CH.refs = [];
@@ -8295,6 +8353,8 @@ function chDetach() {
     CH.pres = {}; CH.msgs = []; CH.ready = false; CH.unread = {}; CH.sig = ''; CH.editing = null; CH.urgList = [];
 }
 window.addEventListener('beforeunload', () => { try { if (CH.pr) CH.pr.remove(); } catch (e) {} });
+/* דופק נוכחות מיידי כשחוזרים ללשונית / לחלון / לחיבור - כדי שלא יוצג "לא מחובר" בטעות */
+['visibilitychange', 'focus', 'online'].forEach(ev => window.addEventListener(ev, () => { try { if (CH.pr && !document.hidden) CH.pr.update({ ts: firebase.database.ServerValue.TIMESTAMP }).catch(() => {}); } catch (e) {} }));
 
 // ----- הרשאות צ'אט (מוגדרות באדמין: appData.settings.chat.perms[empId] = {access,send,urgent,dm,edit: false}) -----
 function chCanFor(uid, k) { const p = (((appData.settings || {}).chat || {}).perms || {})[uid]; return !(p && p[k] === false); }
@@ -8359,7 +8419,7 @@ function chWho(uid, o) {
 function chOnline() {
     const out = {}, now = chNow();
     Object.entries(CH.pres || {}).forEach(([uid, ss]) => {
-        const live = Object.values(ss || {}).filter(x => x && x.ts && now - x.ts < 240000);
+        const live = Object.values(ss || {}).filter(x => x && x.ts && now - x.ts < 300000);
         if (live.length) { const w = chWho(uid, live.sort((a, b) => (b.ts || 0) - (a.ts || 0))[0]); out[uid] = { name: w.name, title: w.title, n: live.length }; }
     });
     return out;
@@ -8394,12 +8454,16 @@ function chRender() {
         <span class="font-semibold">${esc(label)}</span><span class="text-[10px] text-gray-500">${esc(sub || '')}</span>
         ${n ? `<span class="mr-auto bg-red-500 text-white text-[10px] font-bold rounded-full px-1.5">${n}</span>` : ''}</button>`;
     const dmOk = !!u && chCan('dm');
-    const emps = (appData.employees || []).filter(e => e.active !== false && e.id !== (u && u.id) && chCanFor(e.id, 'access'));
+    /* מציגים את כל המשתמשים (גם "העלאת מסמכים בלבד"); אדמין רואה גם מי שהצ'אט חסום לו, והמחוברים שלא ברשימה המקומית מתווספים */
+    const admAll = chIsAdmin();
+    const emps = (appData.employees || []).filter(e => e.active !== false && e.id !== (u && u.id) && (admAll || chCanFor(e.id, 'access') || online[e.id]));
+    { const known = new Set((appData.employees || []).map(e => e.id)); Object.keys(online).forEach(id => { if (id !== (u && u.id) && !known.has(id)) emps.push({ id, name: online[id].name || 'משתמש' }); }); }
     emps.sort((a, b) => (online[b.id] ? 1 : 0) - (online[a.id] ? 1 : 0));
     let html = row('general', 'fa-users', 'צ\'אט כללי', 'כל המחוברים', null, CH.unread.general);
     if (u) html += `<div class="flex items-center gap-2 px-2 py-1 text-[11px] text-gray-500"><span class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>${esc(u.name)} (אתה)</div>`;
-    if (dmOk) html += emps.map(e => { const r = u ? chDm(u.id, e.id) : 'general', o = online[e.id];
-        return row(r, 'fa-user', e.name, o ? (o.n > 1 ? o.n + ' מכשירים' : 'מחובר') : 'לא מחובר', !!o, CH.unread[r]); }).join('');
+    html += emps.map(e => { const r = u ? chDm(u.id, e.id) : 'general', o = online[e.id], sub = o ? (o.n > 1 ? o.n + ' מכשירים' : 'מחובר') : 'לא מחובר';
+        return dmOk ? row(r, 'fa-user', e.name, sub, !!o, CH.unread[r])
+            : `<div class="w-full flex items-center gap-2 px-2 py-1.5 text-xs"><span class="inline-block w-2 h-2 rounded-full ${o ? 'bg-emerald-500' : 'bg-gray-300'}"></span><span class="font-semibold">${esc(e.name)}</span><span class="text-[10px] text-gray-500">${esc(sub)}</span></div>`; }).join('');
     chById('chPeople').innerHTML = html;
 
     // בחירת נמען לשליחה
@@ -31791,12 +31855,69 @@ const cmOpenRv = f => !!f && f.st === 'p' && !f.gone;
 const cmOpenUp = f => cmOpenRv(f) && cms(f).some(m => m.by === 'rv');
 let cmSeen = [];
 const cmDrafts = {};
-function cmThread(f, side) {
+const nl = s => E(s).replace(/\n/g, '<br>');
+const cmCan = m => { const u = ME(); return !!(u && m && !m.del && (m.uid === u.id || isAdm(u))); };
+function cmThread(f, side, ro) {
+  const rq = LD().reqs.find(r => r.files.includes(f));
   return cms(f).map(m => {
     const rv = m.by === 'rv', who = side === 'rv' ? (rv ? `הבודק${m.name ? ' – ' + E(m.name) : ''}` : `המשתמש${m.name ? ' – ' + E(m.name) : ''}`) : (rv ? `הערת הבודק${m.name ? ' – ' + E(m.name) : ''}` : 'התגובה שלי');
-    return `<div class="lgc-m ${rv ? 'rv' : 'up'}"><div class="lgc-w"><b>${who}</b><small>${fmt(m.at)}</small></div><div class="lgc-t">${E(m.txt).replace(/\n/g, '<br>')}</div></div>`;
+    const ids = rq ? `data-r="${E(rq.id)}" data-k="${E(f.k)}" data-c="${E(m.id)}"` : '';
+    const acts = (!ro && rq && m.id && cmCan(m)) ? `<span class="lgc-a"><button type="button" data-cma="ed" ${ids} title="עריכת ההערה"><i class="fa-solid fa-pen"></i> עריכה</button><button type="button" data-cma="del" ${ids} title="מחיקת ההערה"><i class="fa-solid fa-trash"></i> מחיקה</button></span>` : '';
+    const olds = arr(m.hist).slice().reverse().map(h => `<div class="lgc-pv">${nl(h.txt)}<small>${fmt(h.at)}</small></div>`).join('');
+    const body = m.del
+      ? `<div class="lgc-del"><i class="fa-solid fa-trash"></i> ההערה נמחקה${m.del.name ? ' ע"י ' + E(m.del.name) : ''} · ${fmt(m.del.at)}</div><div class="lgc-prev"><b>מה שהיה רשום:</b><div class="lgc-pv" style="border:0;margin:0;padding:0">${nl(m.txt)}</div>${olds ? '<b style="display:block;margin-top:4px">נוסחים קודמים:</b>' + olds : ''}</div>`
+      : `<div class="lgc-t">${nl(m.txt)}</div>` + (m.eat ? `<div class="lgc-prev"><b>נערכה${m.ename ? ' ע"י ' + E(m.ename) : ''} · ${fmt(m.eat)} – מה שהיה רשום קודם:</b>${olds}</div>` : '');
+    return `<div class="lgc-m ${rv ? 'rv' : 'up'}"><div class="lgc-w"><b>${who}</b><small>${fmt(m.at)}</small>${acts}</div>${body}</div>`;
   }).join('');
 }
+(function () { const s = document.createElement('style'); s.textContent = '.lgc-a{margin-inline-start:auto;display:inline-flex;gap:8px}.lgc-a button{background:none;border:0;cursor:pointer;color:#475569;font-size:11.5px;padding:0}.lgc-a button:hover{color:#1d4ed8;text-decoration:underline}.lgc-prev{margin-top:6px;background:#fffbeb;border:1px dashed #f59e0b;border-radius:8px;padding:5px 8px;font-size:12px;color:#78350f}.lgc-pv{border-top:1px dotted #fcd34d;margin-top:3px;padding-top:3px;white-space:normal;word-break:break-word}.lgc-pv small{color:#92400e;margin-inline-start:6px}.lgc-del{color:#b91c1c;font-weight:700;font-size:12.5px;margin-top:2px}'; document.head.appendChild(s); })();
+const cmFind = (rid, k, cid) => { const { r, f } = findF(rid, k); const m = f ? cms(f).find(x => x.id === cid) : null; return { r, f, m }; };
+function cmRefresh() { try { renderPortalLists(); lastSig = sigUp(); } catch (e) { } try { if ($('lgdCenter')) renderCenter(true); } catch (e) { } }
+/* עריכה: הנוסח הקודם נשמר ב-hist ומוצג מתחת להערה */
+async function cmEditSave(rid, k, cid, txt) {
+  txt = String(txt || '').trim(); if (!txt) { alert('יש לכתוב את ההערה'); return false; }
+  if (!(await cloudOk(15000))) { alert('אין חיבור לשרת כרגע. נסה שוב בעוד רגע.'); return false; }
+  const { r, f, m } = cmFind(rid, k, cid);
+  if (!m || !cmCan(m)) { alert('ההערה כבר לא קיימת או שאין לך הרשאה לערוך אותה'); return false; }
+  if (txt === m.txt) return true;
+  const u = ME() || {}, at = nowIso();
+  m.hist = arr(m.hist); m.hist.push({ txt: m.txt, at: m.eat || m.at });
+  m.txt = txt; m.eat = at; m.ename = u.name || ''; m.euid = u.id || '';
+  r.upd = at;
+  log(`העלאת מסמכים: ${u.name || ''} ערך/ה הערה על הקובץ "${f.name}" – מ: ${m.hist[m.hist.length - 1].txt} ← ל: ${txt}`);
+  save(); return true;
+}
+function cmEditDlg(rid, k, cid) {
+  const { f, m } = cmFind(rid, k, cid); if (!m || !cmCan(m)) return;
+  const o = dlg('lgpCmEd', 'sm', 'fa-pen', 'עריכת הערה', E(f.name),
+    `<div class="lgc-prev" style="margin:0 0 8px"><b>מה שרשום כרגע:</b><div class="lgc-pv" style="border:0;margin:0;padding:0">${nl(m.txt)}</div></div>
+     <textarea id="lgpCmEdT" rows="4" maxlength="1000" style="width:100%;padding:8px;border:1px solid #cbd5e1;border-radius:8px">${E(m.txt)}</textarea>
+     <small style="color:#64748b;display:block;margin-top:4px">הנוסח הקודם יישמר ויוצג מתחת להערה.</small>
+     <div style="display:flex;gap:8px;margin-top:10px"><button type="button" class="lgp-btn s" data-go="1"><i class="fa-solid fa-floppy-disk"></i> שמירה</button><button type="button" class="lgp-btn o s" data-close="1">ביטול</button></div>`);
+  const ta = o.querySelector('#lgpCmEdT'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+  o.addEventListener('click', async e => {
+    const b = e.target.closest('[data-go]'); if (!b) return;
+    b.disabled = true;
+    if (await cmEditSave(rid, k, cid, ta.value)) { o.remove(); note('✅ ההערה עודכנה'); cmRefresh(); } else b.disabled = false;
+  });
+}
+/* מחיקה: ההערה לא נמחקת לצמיתות – היא מסומנת "נמחקה" והנוסח שהיה רשום ממשיך להופיע מתחתיה */
+async function cmDel(rid, k, cid) {
+  const c0 = cmFind(rid, k, cid); if (!c0.m || !cmCan(c0.m)) return;
+  if (!confirm('למחוק את ההערה?\n(תופיע כ"נמחקה" והנוסח שהיה רשום יוצג מתחתיה)')) return;
+  if (!(await cloudOk(15000))) { alert('אין חיבור לשרת כרגע. נסה שוב בעוד רגע.'); return; }
+  const { r, f, m } = cmFind(rid, k, cid);
+  if (!m || !cmCan(m)) { alert('ההערה כבר לא קיימת או שאין לך הרשאה למחוק אותה'); return; }
+  const u = ME() || {}, at = nowIso();
+  m.del = { at, uid: u.id || '', name: u.name || '' }; r.upd = at;
+  log(`העלאת מסמכים: ${u.name || ''} מחק/ה הערה על הקובץ "${f.name}" – ${m.txt}`);
+  save(); note('🗑️ ההערה נמחקה'); cmRefresh();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-cma]'); if (!b) return;
+  e.stopPropagation(); e.preventDefault();
+  if (b.dataset.cma === 'ed') cmEditDlg(b.dataset.r, b.dataset.k, b.dataset.c); else cmDel(b.dataset.r, b.dataset.k, b.dataset.c);
+}, true);
 /* מרכז הבדיקה: כפתור "הערה למשתמש" ליד תקין / דחייה */
 const cmBtn = (r, f, fm) => cmOpenRv(f) && fm !== 'cm' ? `<button type="button" class="lgp-btn o s" data-a="cm" data-r="${r.id}" data-k="${f.k}" title="כתיבת הערה למשתמש שהעלה – לפני סימון תקין / דחייה"><i class="fa-regular fa-comment-dots"></i> הערה למשתמש${cms(f).length ? ` (${cms(f).length})` : ''}</button>` : '';
 function cmRv(r, f, fm) {
@@ -31846,7 +31967,7 @@ function cmPopUp() {
   cmUpKey = key;
   const o = dlg('lgpCmPop', 'sm', 'fa-comment-dots', 'התקבלה הערה מהבודק על המסמכים שלך', `${its.length} ${its.length > 1 ? 'קבצים' : 'קובץ'}`,
     its.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>בקשה: ${E(r.subj)}</small></div>${stTxt(f)}
-      <div class="lgc">${cmThread(f, 'up')}${cmOpenUp(f) ? `<div class="lgc-r"><textarea data-cmp="${f.k}" data-r="${r.id}" rows="2" maxlength="1000" placeholder="התגובה שלך לבודק..."></textarea><button type="button" class="lgp-btn s" data-cmsend="${f.k}" data-r="${r.id}"><i class="fa-solid fa-reply"></i> שליחת תגובה</button></div>` : ''}</div></div>`).join('')
+      <div class="lgc">${cmThread(f, 'up', true)}${cmOpenUp(f) ? `<div class="lgc-r"><textarea data-cmp="${f.k}" data-r="${r.id}" rows="2" maxlength="1000" placeholder="התגובה שלך לבודק..."></textarea><button type="button" class="lgp-btn s" data-cmsend="${f.k}" data-r="${r.id}"><i class="fa-solid fa-reply"></i> שליחת תגובה</button></div>` : ''}</div></div>`).join('')
     + `<div style="margin-top:12px"><button type="button" class="lgp-btn o" data-close="1">קראתי</button></div>`,
     () => { its.forEach(({ r, f }) => { const c = findF(r.id, f.k).f; if (c) c.cmU = false; }); save(); renderPortalLists(); lastSig = sigUp(); });
   o.addEventListener('click', async e => {
@@ -31870,7 +31991,7 @@ function cmPopRv() {
   const nw = its.filter(x => !cmRvDone.has(x.f.k + ':' + cms(x.f).length)); if (!nw.length || $('lgdCmRvPop')) return;
   nw.forEach(x => cmRvDone.add(x.f.k + ':' + cms(x.f).length));
   dlg('lgdCmRvPop', 'sm', 'fa-comments', 'התקבלה תגובה מהמשתמש', `${nw.length} ${nw.length > 1 ? 'קבצים' : 'קובץ'}`,
-    nw.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>${E(r.uname)} · ${E(r.subj)}</small></div><div class="lgc">${cmThread(f, 'rv')}</div></div>`).join('')
+    nw.map(({ r, f }) => `<div class="lgp-f" style="border-top:1px dashed #e2e8f0"><div class="nm">${E(f.name)}<small>${E(r.uname)} · ${E(r.subj)}</small></div><div class="lgc">${cmThread(f, 'rv', true)}</div></div>`).join('')
     + `<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="lgp-btn" data-cmgo="1"><i class="fa-solid fa-inbox"></i> פתיחה לבדיקה</button><button type="button" class="lgp-btn o" data-close="1">אחר כך</button></div>`)
   .addEventListener('click', e => { if (e.target.closest('[data-cmgo]')) { $('lgdCmRvPop')?.remove(); openCenter('p'); } });
 }
