@@ -30708,6 +30708,7 @@ html.lgp-lock body{overflow:hidden!important;background:#0f172a!important}
 .lgpp-gear{background:transparent;border:1px solid rgba(255,255,255,.25);color:#cbd5e1;border-radius:8px;width:26px;height:24px;cursor:pointer}
 .lgpp-gear:hover{background:rgba(255,255,255,.12);color:#fff}
 .lgpp-prev .lgpp-chip{background:#0f172a;color:#fff}
+.lgpp-zero{opacity:.8}.lgpp-on{width:8px;height:8px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 2px rgba(34,197,94,.35);margin-inline:2px;flex:none}
 /* חלון קופץ: קבוצה לכל משתמש + הגדרה מהירה */
 .lgpp-g{border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;margin-bottom:8px;background:#fcfcff}
 .lgpp-gh{display:flex;align-items:center;gap:8px;font-size:14px}.lgpp-gh i{color:#f59e0b}
@@ -32220,8 +32221,9 @@ function chipHtml(c, id, r, counts, demo) {
   const us = usS(c, id), sz = SZ[c.size] || SZ.m, rad = RAD[c.shape] || RAD.pill;
   const parts = BT.map(t => { const n = counts[t.k] || 0, s = tyS(c, t.k); if (!n || !s.on) return ''; const ov = us.ty[t.k] || {};
     return `<span class="lgpp-ct" data-ct="${t.k}" title="${E(s.l)}: ${n}" style="background:${E(ov.bg || s.bg)};color:${E(ov.fg || s.fg)};border-radius:${rad};min-width:${sz[2]}px;height:${sz[2]}px">${c.icon ? `<i class="fa-solid ${E(s.ic)}"></i>` : ''}${n > 99 ? '99+' : n}</span>`; }).join('');
-  if (!parts || !us.on) return '';
-  return `<span class="lgpp-chip" ${demo ? '' : `data-cu="${E(id)}"`} style="font-size:${sz[0]}px;border-radius:${rad};border-color:${E(us.bg)}">${c.name ? `<span class="lgpp-nm" style="background:${E(us.bg)};color:${E(us.fg)};border-radius:${rad};padding:${sz[1]}">${E(upName(id, r))}</span>` : `<span class="lgpp-nm" style="background:${E(us.bg)};color:${E(us.fg)};border-radius:${rad};padding:${sz[1]}" title="${E(upName(id, r))}"><i class="fa-solid fa-user"></i></span>`}${parts}</span>`;
+  if (!us.on || (!parts && demo)) return '';
+  let onl = false; try { onl = !demo && !!(window.chOnline ? chOnline() : {})[id]; } catch (e) { }
+  return `<span class="lgpp-chip${parts ? '' : ' lgpp-zero'}" ${demo ? '' : `data-cu="${E(id)}"`} title="${E(upName(id, r))}${onl ? ' · מחובר עכשיו' : ''}${parts ? '' : ' · אין מסמכים ממתינים'}" style="font-size:${sz[0]}px;border-radius:${rad};border-color:${E(us.bg)}">${c.name ? `<span class="lgpp-nm" style="background:${E(us.bg)};color:${E(us.fg)};border-radius:${rad};padding:${sz[1]}">${E(upName(id, r))}</span>` : `<span class="lgpp-nm" style="background:${E(us.bg)};color:${E(us.fg)};border-radius:${rad};padding:${sz[1]}" title="${E(upName(id, r))}"><i class="fa-solid fa-user"></i></span>`}${onl ? '<span class="lgpp-on" title="מחובר עכשיו"></span>' : ''}${parts}</span>`;
 }
 let chipSig = '';
 function chips(show) {
@@ -32230,9 +32232,12 @@ function chips(show) {
   if (!bar) { if (!hdr || !show) return; hdr.insertAdjacentHTML('beforeend', '<div id="lgdChips" hidden></div>'); bar = $('lgdChips'); bar.addEventListener('click', onChip); }
   if (!show) { bar.hidden = true; bar.innerHTML = ''; chipSig = ''; return; }
   const c = bsCfg(), m = bCounts();
-  const sig = JSON.stringify([c, [...m.entries()].map(([k, v]) => [k, v.c]), upList().map(x => x.name)]);
+  /* כל משתמשי ההעלאה מופיעים בכותרת - גם מי שאין לו כרגע מסמכים (בועית בלי מספרים) */
+  const all = new Map(); upList().forEach(x => all.set(x.id, { r: null, c: {} })); m.forEach((v, k) => all.set(k, v));
+  let onl = {}; try { onl = window.chOnline ? chOnline() : {}; } catch (e) { }
+  const sig = JSON.stringify([c, [...all.entries()].map(([k, v]) => [k, v.c, !!onl[k]]), upList().map(x => x.name)]);
   if (sig === chipSig) return; chipSig = sig;
-  const html = [...m.entries()].sort((a, b) => upName(a[0], a[1].r).localeCompare(upName(b[0], b[1].r), 'he')).map(([id, v]) => chipHtml(c, id, v.r, v.c)).join('');
+  const html = [...all.entries()].sort((a, b) => upName(a[0], a[1].r).localeCompare(upName(b[0], b[1].r), 'he')).map(([id, v]) => chipHtml(c, id, v.r, v.c)).join('');
   bar.innerHTML = html ? `<span class="lgpp-lb"><i class="fa-solid fa-inbox"></i> מסמכים לפי משתמש:</span>${html}<button type="button" class="lgpp-gear" data-ppopen="1" title="הגדרת צבעים ונראות הבועיות"><i class="fa-solid fa-sliders"></i></button>` : '';
   bar.hidden = !html;
 }
