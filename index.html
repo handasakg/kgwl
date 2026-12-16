@@ -9,12 +9,24 @@ document.documentElement.setAttribute('data-ds-motion','off');})();
 </script>
 <script id="searchDebounceJs">
 /* חיפוש בכל האתר: לא מרנדרים מחדש בכל אות. ממתינים עד שמפסיקים להקליד (או Enter / יציאה מהשדה),
-   ואם הרינדור החליף את תיבת החיפוש - הפוקוס והסמן חוזרים לאותו מקום, כך שאפשר להקליד ברצף בלי "קפיצות". */
+   ואם הרינדור החליף את תיבת החיפוש - הפוקוס והסמן חוזרים לאותו מקום, כך שאפשר להקליד ברצף בלי "קפיצות".
+   לכל חיפוש אפשר לבחור (בכפתור שליד השדה): סינון אוטומטי, או ללא סינון אוטומטי – מחפש רק ב-Enter / בכפתור החיפוש. */
 (function () {
-  var DELAY = 350, timers = new WeakMap();
+  var DELAY = 800, timers = new WeakMap();
   var SKIP = /^(checkbox|radio|range|color|file|date|time|datetime-local|month|week|button|submit|reset|hidden|password)$/i;
   var IDRE = /(^|[-_])(search|srch|q)$|search|^sq-|^(ctSearch|grSearch|evQ|groQ|dgAmQ|dtQ|subPickQ|bcpQ|inventorySearch|uxIcQ|lgdQ)$/i;
   var PHRE = /חיפוש|חפש|search|🔍/i;
+  var MK = 'sfModeV1';
+  function cfg() { try { var c = JSON.parse(localStorage.getItem(MK) || 'null'); if (c && typeof c === 'object') { c.f = c.f || {}; return c; } } catch (x) { } return { def: 'auto', f: {} }; }
+  function saveCfg(c) { try { localStorage.setItem(MK, JSON.stringify(c)); } catch (x) { } }
+  function keyOf(t) { return t.id ? 'id:' + t.id : (t.placeholder ? 'ph:' + t.placeholder : (t.getAttribute('data-oscx-q') != null ? 'oscx' : (t.className ? 'cl:' + t.className : 'q'))); }
+  function modeOf(t) { var c = cfg(), k = keyOf(t); return c.f[k] || c.def || 'auto'; }
+  function setMode(t, m, all) {
+    var c = cfg();
+    if (all) { c.def = m; c.f = {}; } else c.f[keyOf(t)] = m;
+    saveCfg(c);
+    if (m === 'manual' && t) { var tm = timers.get(t); if (tm) { clearTimeout(tm); timers.delete(t); } }
+  }
   function isSearch(t) {
     if (!t || t.tagName !== 'INPUT') return false;
     if (SKIP.test(t.type || 'text')) return false;
@@ -39,10 +51,11 @@ document.documentElement.setAttribute('data-ds-motion','off');})();
     var n = findAgain(info.el, info); if (!n || n === ae) return;
     try { n.focus({ preventScroll: true }); var s = Math.min(info.s, n.value.length), e = Math.min(info.e, n.value.length); n.setSelectionRange(s, e); } catch (x) { }
   }
-  function fire(el) {
+  function fire(el, keepFocus) {
     var tm = timers.get(el); if (tm) { clearTimeout(tm); timers.delete(el); }
+    el.__sfDirty = false;
     var info = { el: el, id: el.id, ph: el.placeholder, val: el.value, s: el.selectionStart == null ? el.value.length : el.selectionStart, e: el.selectionEnd == null ? el.value.length : el.selectionEnd };
-    var had = document.activeElement === el;
+    var had = keepFocus || document.activeElement === el;
     el.__sfPass = true;
     try { el.dispatchEvent(new Event('input', { bubbles: true })); } finally { el.__sfPass = false; }
     if (had) { restore(info); setTimeout(function () { restore(info); }, 40); setTimeout(function () { restore(info); }, 160); }
@@ -52,14 +65,18 @@ document.documentElement.setAttribute('data-ds-motion','off');})();
     if (!t || t.__sfPass || !isSearch(t)) return;
     e.stopImmediatePropagation(); e.stopPropagation();
     var old = timers.get(t); if (old) clearTimeout(old);
+    if (modeOf(t) === 'manual') { t.__sfDirty = true; timers.delete(t); return; }   /* ללא סינון אוטומטי: מחכים ל-Enter / לכפתור */
     timers.set(t, setTimeout(function () { fire(t); }, DELAY));
   }, true);
   window.addEventListener('keydown', function (e) {
-    var t = e.target; if (e.key === 'Enter' && t && timers.has(t)) fire(t);
+    var t = e.target; if (e.key !== 'Enter' || !t) return;
+    if (timers.has(t)) fire(t);
+    else if (isSearch(t) && modeOf(t) === 'manual') { e.preventDefault(); fire(t); }
   }, true);
   window.addEventListener('focusout', function (e) {
     var t = e.target; if (t && timers.has(t)) fire(t);
   }, true);
+  window.sfApi = { isSearch: isSearch, modeOf: modeOf, setMode: setMode, fire: fire, def: function () { return cfg().def || 'auto'; } };
 })();
 </script>
 
@@ -33274,6 +33291,55 @@ footerFill(); setTimeout(() => { try { window.kgThemeColor(); } catch (e) { } },
 </script>
 
 
+
+<!-- ========== חשבונות: תיאור חשבון והערות ארוכים – מקוצרים בלי לעוות את הטבלה ========== -->
+<style id="blTxtClampCss">
+.txc{max-width:260px;min-width:110px;overflow-wrap:anywhere;word-break:break-word;white-space:normal;line-height:1.35;cursor:pointer;position:relative}
+.txc.txc-c{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow:hidden}
+.txc.txc-c .bp-ls li{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:250px}
+.txc-more{display:none;font-size:10px;font-weight:700;color:rgb(var(--ac-600,79 70 229));cursor:pointer;margin-top:2px;user-select:none;white-space:nowrap}
+.txc-more.on{display:inline-block}
+.txc-more:hover{text-decoration:underline}
+@media print{.txc{max-width:none;display:block!important;-webkit-line-clamp:unset;overflow:visible}.txc-more{display:none!important}}
+</style>
+<script id="blTxtClampJs">
+(function () {
+'use strict';
+if (typeof blCD === 'undefined') return;
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/* עטיפה: עד 3 שורות, ריחוף מציג את המלל המלא, "הצג עוד" פותח / סוגר */
+['desc', 'notes'].forEach(k => {
+  const d = blCD[k]; if (!d || d._txc) return;
+  const t0 = d.t; d._txc = 1;
+  d.t = function (r, n, a) {
+    const html = t0.apply(this, arguments);
+    let full = ''; try { full = String(d.x(r, n) ?? ''); } catch (e) { }
+    if (!full.trim()) return html;
+    return `<div class="txc txc-c" title="${E(full)}">${html}</div><span class="txc-more" onclick="event.stopPropagation();txcTog(this)">הצג עוד ▾</span>`;
+  };
+});
+window.txcTog = function (b) {
+  const box = b.previousElementSibling; if (!box) return;
+  const c = box.classList.toggle('txc-c');
+  b.textContent = c ? 'הצג עוד ▾' : 'הצג פחות ▴';
+};
+/* "הצג עוד" מופיע רק כשבאמת יש מלל שנחתך */
+function mark() {
+  T = 0;
+  document.querySelectorAll('.txc.txc-c').forEach(box => {
+    const b = box.nextElementSibling; if (!b || !b.classList.contains('txc-more')) return;
+    const cut = box.scrollHeight > box.clientHeight + 2 || [...box.querySelectorAll('li')].some(li => li.scrollWidth > li.clientWidth + 1);
+    b.classList.toggle('on', cut);
+  });
+}
+let T = 0; const kick = () => { if (!T) T = setTimeout(mark, 150); };
+new MutationObserver(kick).observe(document.body, { childList: true, subtree: true });
+addEventListener('resize', kick);
+try { renderBills(); } catch (e) { }
+kick();
+})();
+</script>
+
 <!-- ========== תצוגת קבצים מצורפים בכל המערכת: תיקייה נפתחת לכמה קבצים + קיצור שם ארוך ========== -->
 <style id="fileGrpCss">
 .fgx-t{display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;direction:rtl;unicode-bidi:plaintext}
@@ -33400,6 +33466,137 @@ const kick = () => { if (busy) return; if (!T) T = setTimeout(scan, 200); };
 new MutationObserver(kick).observe(document.body, { childList: true, subtree: true, characterData: true });
 kick();
 window.fgxScan = scan;
+})();
+</script>
+
+
+<!-- ========== לחצן ליד כל חיפוש: סינון אוטומטי / ללא סינון אוטומטי ========== -->
+<style id="sfModeCss">
+.sfw{position:relative;min-width:0;box-sizing:border-box}
+.sfw>input{box-sizing:border-box}
+.sfb{position:absolute;top:50%;transform:translateY(-50%);left:4px;display:flex;align-items:center;gap:2px;z-index:2;direction:rtl}
+.sfb button{all:unset;box-sizing:border-box;cursor:pointer;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-size:11px;
+  color:rgb(var(--ac-600,79 70 229));background:rgb(var(--ac-500,99 102 241) / .1);transition:background .15s}
+.sfb button:hover{background:rgb(var(--ac-500,99 102 241) / .25)}
+.sfb button:focus-visible{outline:2px solid #f59e0b}
+.sfb .sf-go{display:none;color:#fff;background:rgb(var(--ac-600,79 70 229))}
+.sfb .sf-go:hover{background:rgb(var(--ac-700,67 56 202))}
+.sfw.sf-man .sfb .sf-go{display:inline-flex}
+.sfw.sf-man .sfb .sf-mn{color:#64748b;background:rgb(100 116 139 / .14)}
+.sfw.sf-dirty .sfb .sf-go{box-shadow:0 0 0 2px rgb(245 158 11 / .7)}
+.sfb .sf-mn .sf-a{font-size:7px;font-weight:900;margin-inline-start:-2px;margin-top:8px}
+#sfMenu{position:fixed;z-index:100000;min-width:250px;background:#fff;color:#1e293b;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 14px 34px rgb(15 23 42 / .22);padding:6px;font-size:13px;direction:rtl;text-align:right;display:none}
+#sfMenu.on{display:block}
+#sfMenu .h{font-size:11px;font-weight:800;color:#64748b;padding:4px 8px 6px}
+#sfMenu button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:flex-start;gap:8px;padding:8px;border-radius:8px;line-height:1.3}
+#sfMenu button:hover,#sfMenu button:focus-visible{background:rgb(var(--ac-500,99 102 241) / .1)}
+#sfMenu button .ck{width:16px;flex:none;color:rgb(var(--ac-600,79 70 229));font-weight:900}
+#sfMenu button small{display:block;font-size:11px;color:#64748b;font-weight:500}
+#sfMenu button.sel b{color:rgb(var(--ac-700,67 56 202))}
+#sfMenu hr{border:0;border-top:1px solid #e2e8f0;margin:4px 6px}
+#sfMenu label{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:12px;color:#475569;cursor:pointer}
+.dark #sfMenu,[data-theme=dark] #sfMenu{background:#0f172a;color:#e2e8f0;border-color:#334155}
+@media print{.sfb{display:none!important}}
+</style>
+<script id="sfModeJs">
+(function () {
+'use strict';
+const A = window.sfApi; if (!A) return;
+const SKIPIN = '#sfMenu,.pdfx,#xpv,[contenteditable=true]';
+const TIP = { auto: 'סינון אוטומטי פעיל – לחצו לשינוי', manual: 'ללא סינון אוטומטי – מחפש רק ב-Enter או בכפתור החיפוש. לחצו לשינוי' };
+
+function paint(w) {
+  const inp = w.__sfIn; if (!inp) return;
+  const man = A.modeOf(inp) === 'manual';
+  w.classList.toggle('sf-man', man);
+  w.classList.toggle('sf-dirty', man && !!inp.__sfDirty);
+  const mn = w.querySelector('.sf-mn'); if (mn && mn.title !== TIP[man ? 'manual' : 'auto']) mn.title = TIP[man ? 'manual' : 'auto'];
+  const pl = (w.__sfPad || 0) + (man ? 52 : 28) + 'px';
+  if (inp.style.paddingLeft !== pl) inp.style.paddingLeft = pl;
+}
+function wrap(inp) {
+  if (inp.__sfDone || inp.closest(SKIPIN) || inp.offsetParent === null) return;
+  const par = inp.parentElement; if (!par) return;
+  if (par.classList.contains('sfw')) { inp.__sfDone = 1; return; }
+  const cs = getComputedStyle(inp), pcs = getComputedStyle(par);
+  const r = inp.getBoundingClientRect(); if (r.height < 18 || r.width < 60) return;
+  const pw = par.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
+  const grow = parseFloat(cs.flexGrow) > 0;
+  const full = grow || (pw > 0 && r.width >= pw * 0.96) || /(^|\s)w-full(\s|$)/.test(inp.className);
+  const w = document.createElement('span'); w.className = 'sfw';
+  const isFlexPar = /flex/.test(pcs.display), isGridPar = /grid/.test(pcs.display);
+  w.style.display = full && !isFlexPar ? 'block' : (isFlexPar || isGridPar ? 'block' : 'inline-block');
+  if (isFlexPar) { w.style.flex = cs.flex; w.style.alignSelf = cs.alignSelf; if (!grow) w.style.flexShrink = cs.flexShrink; }
+  if (isGridPar) { w.style.gridColumn = cs.gridColumn; w.style.gridRow = cs.gridRow; }
+  ['marginTop', 'marginBottom', 'marginLeft', 'marginRight'].forEach(k => { if (parseFloat(cs[k])) { w.style[k] = cs[k]; inp.style[k] = '0'; } });
+  if (full) { w.style.width = isFlexPar && grow ? '' : '100%'; inp.style.width = '100%'; }
+  w.style.verticalAlign = cs.verticalAlign === 'baseline' ? 'middle' : cs.verticalAlign;
+  w.__sfPad = parseFloat(cs.paddingLeft) || 0;
+  w.__sfIn = inp; inp.__sfDone = 1;
+  const hadFocus = document.activeElement === inp, ss = inp.selectionStart, se = inp.selectionEnd;
+  inp.before(w); w.appendChild(inp);
+  w.insertAdjacentHTML('beforeend', '<span class="sfb"><button type="button" class="sf-go" title="חיפוש (או Enter)" aria-label="חיפוש"><i class="fa-solid fa-magnifying-glass"></i></button><button type="button" class="sf-mn" aria-haspopup="menu" aria-label="אפשרויות סינון"><i class="fa-solid fa-filter"></i></button></span>');
+  if (hadFocus) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(ss, se); } catch (e) { } }
+  paint(w);
+}
+function scan() {
+  T = 0;
+  document.querySelectorAll('input').forEach(inp => {
+    if (inp.__sfDone) { const w = inp.parentElement; if (w && w.classList.contains('sfw')) paint(w); return; }
+    if (A.isSearch(inp)) wrap(inp);
+  });
+}
+let T = 0; const kick = () => { if (!T) T = setTimeout(scan, 250); };
+new MutationObserver(kick).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'style', 'hidden'] });
+document.addEventListener('input', e => { const w = e.target && e.target.parentElement; if (w && w.classList && w.classList.contains('sfw')) paint(w); }, true);
+document.addEventListener('click', kick, true);
+
+/* תפריט */
+const menu = document.createElement('div'); menu.id = 'sfMenu'; menu.setAttribute('role', 'menu'); document.body.appendChild(menu);
+let cur = null;
+function openMenu(btn) {
+  const w = btn.closest('.sfw'); cur = w && w.__sfIn; if (!cur) return;
+  const m = A.modeOf(cur);
+  menu.innerHTML = `<div class="h">אופן החיפוש בשדה זה</div>
+    <button type="button" data-m="auto" class="${m === 'auto' ? 'sel' : ''}"><span class="ck">${m === 'auto' ? '✓' : ''}</span><span><b>להפעיל סנן אוטומטי</b><small>הטבלה מסתננת לבד כשמפסיקים להקליד</small></span></button>
+    <button type="button" data-m="manual" class="${m === 'manual' ? 'sel' : ''}"><span class="ck">${m === 'manual' ? '✓' : ''}</span><span><b>ללא סנן אוטומטי</b><small>לא מסנן ולא קופץ עד Enter או לחיצה על 🔍</small></span></button>
+    <hr><label><input type="checkbox" id="sfAll"> להחיל את הבחירה על כל החיפושים באתר</label>`;
+  menu.classList.add('on');
+  const r = btn.getBoundingClientRect(), mw = menu.offsetWidth, mh = menu.offsetHeight;
+  let left = Math.min(Math.max(8, r.left), innerWidth - mw - 8), top = r.bottom + 6;
+  if (top + mh > innerHeight - 8) top = Math.max(8, r.top - mh - 6);
+  menu.style.left = left + 'px'; menu.style.top = top + 'px';
+  const f = menu.querySelector('button.sel') || menu.querySelector('button'); try { f.focus({ preventScroll: true }); } catch (e) { }
+}
+const closeMenu = () => { menu.classList.remove('on'); cur = null; };
+menu.addEventListener('click', e => {
+  const b = e.target.closest('button[data-m]'); if (!b || !cur) return;
+  const m = b.dataset.m, all = menu.querySelector('#sfAll').checked, inp = cur;
+  const was = A.modeOf(inp);
+  A.setMode(inp, m, all);
+  closeMenu();
+  /* מעבר לסינון אוטומטי: מסננים מיד לפי מה שכבר רשום */
+  if (m === 'auto' && was === 'manual' && inp.__sfDirty) A.fire(inp);
+  document.querySelectorAll('.sfw').forEach(paint);
+  try { showNotification(m === 'manual' ? '🔍 ללא סנן אוטומטי' + (all ? ' בכל החיפושים' : '') + ' – לחצו Enter או 🔍 כדי לחפש' : '⚡ סנן אוטומטי הופעל' + (all ? ' בכל החיפושים' : '')); } catch (x) { }
+  try { inp.focus({ preventScroll: true }); } catch (x) { }
+});
+document.addEventListener('mousedown', e => {
+  const go = e.target.closest && e.target.closest('.sfb .sf-go');
+  if (go) { e.preventDefault(); return; }   /* שומר את הפוקוס בשדה */
+  if (menu.classList.contains('on') && !menu.contains(e.target) && !(e.target.closest && e.target.closest('.sfb .sf-mn'))) closeMenu();
+}, true);
+document.addEventListener('click', e => {
+  const t = e.target.closest && e.target.closest('.sfb button'); if (!t) return;
+  e.preventDefault(); e.stopPropagation();
+  const w = t.closest('.sfw'), inp = w && w.__sfIn; if (!inp) return;
+  if (t.classList.contains('sf-go')) { A.fire(inp, true); paint(w); return; }
+  if (menu.classList.contains('on') && cur === inp) closeMenu(); else openMenu(t);
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && menu.classList.contains('on')) closeMenu(); if (e.key === 'Enter') setTimeout(() => document.querySelectorAll('.sfw.sf-dirty').forEach(paint), 0); }, true);
+addEventListener('scroll', e => { if (menu.classList.contains('on') && !menu.contains(e.target)) closeMenu(); }, true);
+addEventListener('resize', closeMenu);
+kick();
 })();
 </script>
 
