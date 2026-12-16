@@ -33644,6 +33644,7 @@ html[data-mode=dark] .fdv-btn{color:rgb(var(--ac-text,199 210 254));background:l
           mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 2.5A2.5 2.5 0 0 1 4.5 0h5.1c.7 0 1.3.3 1.8.8L13.2 3H19.5A2.5 2.5 0 0 1 22 5.5V6H2z'/%3E%3Cpath d='M1 8h22.2c.6 0 1 .5.9 1.1l-1.6 9A2.3 2.3 0 0 1 20.3 20H3.7a2.3 2.3 0 0 1-2.2-1.9L.1 9.1C0 8.5.4 8 1 8z'/%3E%3C/svg%3E") center/contain no-repeat}
 .fdv-btn::after{content:attr(data-n) " קבצים"}
 @media screen{.fdv-hid{display:none!important}}
+@media screen{details.fgx[data-fdv=folder]>.fgx-b,details.fgx[data-fdv=folder]>summary .fgx-ch{display:none!important}}
 @media print{.fdv-btn{display:none!important}}
 
 /* ---- חלון התיקייה ---- */
@@ -33913,9 +33914,21 @@ function scan() {
     g.querySelectorAll(':scope > .fdv-btn').forEach(b => b.remove());
     g.querySelectorAll('.fdv-hid').forEach(x => x.classList.remove('fdv-hid'));
   });
+  const took = new Set();
   groups.forEach((els, g) => {
     const ids = [...new Set(els.map(fidOf))];
     g.setAttribute('data-fdv-g', '1');
+    /* הקבוצה כבר בתוך תיקיית "N קבצים" (details.fgx): לחיצה על אותה תיקייה פותחת ישר את חלון הקבצים – בלי כפתור תיקייה נוסף */
+    const det = fgxDet(g, ids.length);
+    if (det) {
+      took.add(det);
+      g.querySelectorAll(':scope > .fdv-btn').forEach(b => b.remove());
+      const md = P.inline === 'both' ? 'both' : 'folder';
+      if (det.getAttribute('data-fdv') !== md) det.setAttribute('data-fdv', md);
+      if (md === 'folder' && det.open) det.open = false;
+      els.forEach(el => chipOf(el, g).forEach(x => x.classList.toggle('fdv-hid', md === 'folder')));
+      return;
+    }
     let b = g.querySelector(':scope > .fdv-btn');
     if (!b) {
       b = document.createElement('span');
@@ -33928,11 +33941,26 @@ function scan() {
     const hide = P.inline !== 'both';
     els.forEach(el => chipOf(el, g).forEach(x => x.classList.toggle('fdv-hid', hide)));
   });
+  document.querySelectorAll('details.fgx[data-fdv]').forEach(d => { if (!took.has(d)) d.removeAttribute('data-fdv'); });
+}
+/* תיקיית fgx שמכילה בדיוק את אותם קבצים כמו הקבוצה */
+function fgxDet(g, n) {
+  if (!g.classList.contains('fgx-b')) return null;
+  const d = g.parentElement; if (!d || !d.matches('details.fgx')) return null;
+  const k = (d.dataset.k || '').split('|').filter(Boolean);
+  return k.length === n ? d : null;
 }
 let T = 0; const kick = () => { if (!T) T = setTimeout(scan, 150); };
 new MutationObserver(muts => { for (const m of muts) { if (m.target.closest && m.target.closest('#fdvOv')) continue; kick(); return; } }).observe(document.body, { childList: true, subtree: true });
 kick();
 
+document.addEventListener('click', e => {
+  const su = e.target.closest && e.target.closest('details.fgx[data-fdv]>summary'); if (!su) return;
+  e.preventDefault(); e.stopPropagation();
+  const det = su.parentElement, body = det.querySelector(':scope > .fgx-b');
+  if (det.getAttribute('data-fdv') === 'both') { det.open = !det.open; if (!det.open) return; }
+  openFolder(body);
+}, true);
 document.addEventListener('click', e => {
   const b = e.target.closest && e.target.closest('.fdv-btn'); if (!b) return;
   e.preventDefault(); e.stopPropagation();
