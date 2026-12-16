@@ -33511,6 +33511,9 @@ html[data-mode=dark] #sfMenu button.sel b,.dark #sfMenu button.sel b{color:rgb(v
 #sfMenu label{display:flex;align-items:center;gap:7px;padding:7px 9px;font-size:12px;color:var(--text-2,#4b5563);cursor:pointer;border-radius:9px}
 #sfMenu label:hover{background:color-mix(in srgb,var(--text,#1f2937) 6%,transparent)}
 #sfMenu label input{accent-color:rgb(var(--ac-500,99 102 241));width:15px;height:15px}
+/* בתוך המסגרת האחידה של האתר: חלק מהשורה, בלי מסגרת פנימית */
+.srch-box.sfh-box{position:relative!important}
+.srch-box.sfh-box>.sfb{position:static;transform:none;flex:none;order:5;margin-inline-start:2px}
 @media print{.sfb{display:none!important}}
 </style>
 <script id="sfModeJs">
@@ -33518,14 +33521,18 @@ html[data-mode=dark] #sfMenu button.sel b,.dark #sfMenu button.sel b{color:rgb(v
 'use strict';
 const A = window.sfApi; if (!A) return;
 const SKIPIN = '#sfMenu,.pdfx,#xpv,[contenteditable=true]';
+const QSEL = '.view-content input:is([type=search],[placeholder*="חיפוש"],[placeholder*="🔍"])';
+const SFB = '<span class="sfb"><button type="button" class="sf-go" title="חיפוש (או Enter)" aria-label="חיפוש"><i class="fa-solid fa-magnifying-glass"></i></button><button type="button" class="sf-mn" aria-haspopup="menu" aria-label="אפשרויות סינון"><i class="fa-solid fa-filter"></i></button></span>';
 const TIP = { auto: 'סינון אוטומטי פעיל – לחצו לשינוי', manual: 'ללא סינון אוטומטי – מחפש רק ב-Enter או בכפתור החיפוש. לחצו לשינוי' };
 
 function paint(w) {
   const inp = w.__sfIn; if (!inp) return;
+  const inBox = w.classList.contains('srch-box');
   const man = A.modeOf(inp) === 'manual';
   w.classList.toggle('sf-man', man);
   w.classList.toggle('sf-dirty', man && !!inp.__sfDirty);
   const mn = w.querySelector('.sf-mn'); if (mn && mn.title !== TIP[man ? 'manual' : 'auto']) mn.title = TIP[man ? 'manual' : 'auto'];
+  if (inBox) return;
   const pl = (w.__sfPad || 0) + (man ? 52 : 28) + 'px';
   if (inp.style.paddingLeft !== pl) inp.style.paddingLeft = pl;
 }
@@ -33533,6 +33540,14 @@ function wrap(inp) {
   if (inp.__sfDone || inp.closest(SKIPIN) || inp.offsetParent === null) return;
   const par = inp.parentElement; if (!par) return;
   if (par.classList.contains('sfw')) { inp.__sfDone = 1; return; }
+  /* תיבת חיפוש שכבר יש לה מסגרת אחידה של האתר: הכפתורים נכנסים לתוך אותה מסגרת, בלי עטיפה נוספת */
+  if (par.classList.contains('srch-box') && inp.classList.contains('srch-in')) {
+    par.classList.add('sfw', 'sfh-box'); par.__sfIn = inp; inp.__sfDone = 1;
+    inp.insertAdjacentHTML('afterend', SFB);
+    paint(par); return;
+  }
+  /* שדה שהאתר עוד עומד לעטוף במסגרת האחידה – מחכים לו */
+  if (inp.matches(QSEL) && !inp.closest('[role=dialog],.fixed.inset-0,#ctxPick,#ctsDet') && /^(text|search|)$/.test(inp.type || '')) return;
   const cs = getComputedStyle(inp), pcs = getComputedStyle(par);
   const r = inp.getBoundingClientRect(); if (r.height < 18 || r.width < 60) return;
   const pw = par.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight);
@@ -33550,14 +33565,14 @@ function wrap(inp) {
   w.__sfIn = inp; inp.__sfDone = 1;
   const hadFocus = document.activeElement === inp, ss = inp.selectionStart, se = inp.selectionEnd;
   inp.before(w); w.appendChild(inp);
-  w.insertAdjacentHTML('beforeend', '<span class="sfb"><button type="button" class="sf-go" title="חיפוש (או Enter)" aria-label="חיפוש"><i class="fa-solid fa-magnifying-glass"></i></button><button type="button" class="sf-mn" aria-haspopup="menu" aria-label="אפשרויות סינון"><i class="fa-solid fa-filter"></i></button></span>');
+  w.insertAdjacentHTML('beforeend', SFB);
   if (hadFocus) { try { inp.focus({ preventScroll: true }); inp.setSelectionRange(ss, se); } catch (e) { } }
   paint(w);
 }
 function scan() {
   T = 0;
   document.querySelectorAll('input').forEach(inp => {
-    if (inp.__sfDone) { const w = inp.parentElement; if (w && w.classList.contains('sfw')) paint(w); return; }
+    if (inp.__sfDone) { const w = inp.parentElement; if (w && w.classList.contains('sfw')) { if (w.classList.contains('sfh-box') && !w.querySelector(':scope>.sfb')) inp.insertAdjacentHTML('afterend', SFB); paint(w); } return; }
     if (A.isSearch(inp)) wrap(inp);
   });
 }
