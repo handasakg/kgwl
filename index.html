@@ -33630,5 +33630,640 @@ kick();
 })();
 </script>
 
+
+<!-- ========== תיקיית קבצים: בכל מקום עם יותר מקובץ אחד – כפתור תיקייה + חלון תצוגה בערכת הנושא ========== -->
+<style id="fdvCss">
+/* ---- כפתור התיקייה במקום רשימת הקבצים ---- */
+.fdv-btn{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 9px;margin:2px;border-radius:10px;font-size:12px;font-weight:800;line-height:1.3;white-space:nowrap;vertical-align:middle;
+  color:rgb(var(--ac-700,67 56 202));background:linear-gradient(180deg,rgb(var(--ac-100,224 231 255)),rgb(var(--ac-200,199 210 254) / .9));border:1px solid rgb(var(--ac-300,165 180 252));box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 2px 6px rgb(var(--ac-600,79 70 229) / .18);transition:transform .15s,box-shadow .15s}
+html[data-mode=dark] .fdv-btn{color:rgb(var(--ac-text,199 210 254));background:linear-gradient(180deg,rgb(var(--ac-600,79 70 229) / .32),rgb(var(--ac-700,67 56 202) / .22));border-color:rgb(var(--ac-400,129 140 248) / .55)}
+.fdv-btn:hover{transform:translateY(-1px);box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 6px 14px rgb(var(--ac-600,79 70 229) / .3)}
+.fdv-btn:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
+.fdv-btn::before{content:"";width:17px;height:14px;flex:none;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 2.5A2.5 2.5 0 0 1 4.5 0h5.1c.7 0 1.3.3 1.8.8L13.2 3H19.5A2.5 2.5 0 0 1 22 5.5V6H2z'/%3E%3Cpath d='M1 8h22.2c.6 0 1 .5.9 1.1l-1.6 9A2.3 2.3 0 0 1 20.3 20H3.7a2.3 2.3 0 0 1-2.2-1.9L.1 9.1C0 8.5.4 8 1 8z'/%3E%3C/svg%3E") center/contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20'%3E%3Cpath d='M2 2.5A2.5 2.5 0 0 1 4.5 0h5.1c.7 0 1.3.3 1.8.8L13.2 3H19.5A2.5 2.5 0 0 1 22 5.5V6H2z'/%3E%3Cpath d='M1 8h22.2c.6 0 1 .5.9 1.1l-1.6 9A2.3 2.3 0 0 1 20.3 20H3.7a2.3 2.3 0 0 1-2.2-1.9L.1 9.1C0 8.5.4 8 1 8z'/%3E%3C/svg%3E") center/contain no-repeat}
+.fdv-btn::after{content:attr(data-n) " קבצים"}
+@media screen{.fdv-hid{display:none!important}}
+@media print{.fdv-btn{display:none!important}}
+
+/* ---- חלון התיקייה ---- */
+#fdvOv{position:fixed;inset:0;z-index:2147482700;display:flex;align-items:center;justify-content:center;padding:18px;direction:rtl;font-family:inherit;
+  --fg:#f8fafc;--fg2:rgba(248,250,252,.68);--gl:rgba(255,255,255,.07);--glb:rgba(255,255,255,.14);--glh:rgba(255,255,255,.13);--sh:0 30px 80px rgba(0,0,0,.55);
+  --ac:rgb(var(--ac-400,129 140 248));--acs:rgb(var(--ac-600,79 70 229));animation:fdvIn .28s ease both}
+html[data-mode=light] #fdvOv{--fg:var(--text,#1f2937);--fg2:var(--text-3,#64748b);--gl:rgba(255,255,255,.62);--glb:rgba(255,255,255,.85);--glh:rgba(255,255,255,.9);--sh:0 30px 70px rgb(var(--ac-900,30 27 75) / .28);--ac:rgb(var(--ac-600,79 70 229))}
+#fdvOv.out{animation:fdvOut .2s ease both}
+@keyframes fdvIn{from{opacity:0}to{opacity:1}}
+@keyframes fdvOut{to{opacity:0}}
+#fdvOv *{box-sizing:border-box}
+
+/* רקעים – כולם נגזרים מצבעי ערכת הנושא הנוכחית */
+.fdv-sky{position:absolute;inset:0;overflow:hidden;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--chrome,#0b1220) 88%,#000) 0%,color-mix(in srgb,var(--chrome,#0b1220) 50%,#000) 60%,#020308 100%)}
+html[data-mode=light] .fdv-sky{background:radial-gradient(120% 90% at 50% -10%,color-mix(in srgb,var(--bg,#eef2ff) 80%,#fff),color-mix(in srgb,var(--bg,#eef2ff) 85%,rgb(var(--ac-300,165 180 252))) 100%)}
+.fdv-sky i{position:absolute;border-radius:50%;filter:blur(80px);will-change:transform;animation:fdvDrift 24s ease-in-out infinite alternate}
+html[data-mode=dark] .fdv-sky i{mix-blend-mode:screen}
+.fdv-sky .b1{width:58vmax;height:58vmax;inset-inline-start:-18vmax;top:-24vmax;background:rgb(var(--ac-600,79 70 229));opacity:.45}
+.fdv-sky .b2{width:48vmax;height:48vmax;inset-inline-end:-16vmax;bottom:-22vmax;background:rgb(var(--ac-400,129 140 248));opacity:.3;animation-duration:28s;animation-delay:-8s}
+.fdv-sky .b3{width:34vmax;height:34vmax;left:32%;top:40%;background:color-mix(in srgb,var(--chrome,#0b1220) 40%,rgb(var(--ac-700,67 56 202)));opacity:.5;animation-duration:32s;animation-delay:-14s}
+.fdv-sky .b4{width:18vmax;height:18vmax;inset-inline-end:18%;top:10%;background:rgb(var(--ac-300,165 180 252));opacity:.22;animation-duration:19s;animation-delay:-4s}
+html[data-mode=light] .fdv-sky .b1{opacity:.32}html[data-mode=light] .fdv-sky .b2{opacity:.28}html[data-mode=light] .fdv-sky .b3{opacity:.16}
+.fdv-sky::before,.fdv-sky::after{content:"";position:absolute;inset:0;opacity:0;transition:opacity .3s}
+.fdv-sky::after{background:radial-gradient(ellipse at center,transparent 45%,rgba(0,0,0,.5) 100%);opacity:1}
+html[data-mode=light] .fdv-sky::after{background:radial-gradient(ellipse at center,transparent 55%,rgb(var(--ac-900,30 27 75) / .14) 100%)}
+@keyframes fdvDrift{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(6vmax,4vmax,0) scale(1.12)}100%{transform:translate3d(-4vmax,7vmax,0) scale(.94)}}
+#fdvOv[data-bg=mesh] .fdv-sky i{animation:none;filter:blur(110px)}
+#fdvOv[data-bg=grid] .fdv-sky::before{opacity:1;background-image:linear-gradient(rgb(var(--ac-400,129 140 248) / .13) 1px,transparent 1px),linear-gradient(90deg,rgb(var(--ac-400,129 140 248) / .13) 1px,transparent 1px);background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(ellipse 75% 65% at 50% 45%,#000 25%,transparent 80%);mask-image:radial-gradient(ellipse 75% 65% at 50% 45%,#000 25%,transparent 80%)}
+#fdvOv[data-bg=grid] .fdv-sky i{opacity:.18}
+#fdvOv[data-bg=dots] .fdv-sky::before{opacity:1;background-image:radial-gradient(rgb(var(--ac-300,165 180 252) / .35) 1.2px,transparent 1.6px);background-size:22px 22px;
+  -webkit-mask-image:radial-gradient(ellipse 80% 70% at 50% 50%,#000 30%,transparent 85%);mask-image:radial-gradient(ellipse 80% 70% at 50% 50%,#000 30%,transparent 85%)}
+#fdvOv[data-bg=dots] .fdv-sky i{opacity:.2;animation-duration:40s}
+#fdvOv[data-bg=plain] .fdv-sky i{display:none}
+#fdvOv[data-bg=plain] .fdv-sky{background:color-mix(in srgb,var(--chrome,#0b1220) 92%,rgb(var(--ac-600,79 70 229)))}
+html[data-mode=light] #fdvOv[data-bg=plain] .fdv-sky{background:color-mix(in srgb,var(--bg,#eef2ff) 88%,rgb(var(--ac-200,199 210 254)))}
+@media (prefers-reduced-motion:reduce){.fdv-sky i{animation:none}}
+
+.fdv-win{position:relative;z-index:1;width:min(1180px,100%);height:min(860px,100%);display:flex;flex-direction:column;border-radius:24px;overflow:hidden;color:var(--fg);
+  background:var(--gl);border:1px solid var(--glb);box-shadow:var(--sh),0 1px 0 rgba(255,255,255,.18) inset;-webkit-backdrop-filter:blur(22px) saturate(1.3);backdrop-filter:blur(22px) saturate(1.3);animation:fdvPop .34s cubic-bezier(.2,.9,.25,1.1) both}
+@keyframes fdvPop{from{transform:translateY(14px) scale(.97);opacity:0}}
+.fdv-hd{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--glb)}
+.fdv-fi{width:46px;height:40px;flex:none;position:relative;filter:drop-shadow(0 6px 12px rgb(var(--ac-600,79 70 229) / .45))}
+.fdv-fi::before{content:"";position:absolute;inset:0 0 auto 0;height:12px;width:48%;border-radius:6px 6px 0 0;background:rgb(var(--ac-500,99 102 241))}
+.fdv-fi::after{content:"";position:absolute;inset:6px 0 0 0;border-radius:4px 8px 8px 8px;background:linear-gradient(160deg,rgb(var(--ac-300,165 180 252)),rgb(var(--ac-600,79 70 229)))}
+.fdv-ttl{flex:1;min-width:0}
+.fdv-ttl b{display:block;font-size:17px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fdv-ttl small{display:block;font-size:12px;color:var(--fg2);margin-top:1px}
+.fdv-x,.fdv-ib{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:36px;height:36px;padding:0 10px;border-radius:11px;font-size:13px;font-weight:800;color:var(--fg);background:var(--gl);border:1px solid var(--glb);transition:.15s}
+.fdv-x:hover,.fdv-ib:hover{background:var(--glh)}
+.fdv-ib.on{background:var(--acs);border-color:var(--acs);color:#fff}
+.fdv-x:focus-visible,.fdv-ib:focus-visible,.fdv-seg button:focus-visible,.fdv-chip:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
+
+.fdv-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--glb)}
+.fdv-q{flex:1 1 180px;min-width:140px;height:36px;border-radius:11px;border:1px solid var(--glb);background:var(--gl);color:var(--fg);padding:0 12px;font:inherit;font-size:13px;outline:none}
+.fdv-q::placeholder{color:var(--fg2)}
+.fdv-q:focus{border-color:var(--ac);box-shadow:0 0 0 3px rgb(var(--ac-500,99 102 241) / .25)}
+.fdv-seg{display:inline-flex;padding:3px;gap:2px;border-radius:12px;background:var(--gl);border:1px solid var(--glb)}
+.fdv-seg button{all:unset;cursor:pointer;height:30px;min-width:34px;padding:0 9px;border-radius:9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:800;color:var(--fg2);transition:.15s}
+.fdv-seg button:hover{color:var(--fg);background:var(--glh)}
+.fdv-seg button.on{color:#fff;background:var(--acs);box-shadow:0 4px 12px rgb(var(--ac-600,79 70 229) / .4)}
+.fdv-seg button span{display:none}
+@media (min-width:900px){.fdv-seg.lbl button span{display:inline}}
+.fdv-sel{height:36px;border-radius:11px;border:1px solid var(--glb);background:var(--gl);color:var(--fg);padding:0 10px;font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.fdv-sel option{color:#111;background:#fff}
+
+/* פאנל עיצוב */
+.fdv-pn{display:none;padding:12px 18px 14px;border-bottom:1px solid var(--glb);gap:14px 22px;flex-wrap:wrap;align-items:flex-start;background:rgba(0,0,0,.08)}
+html[data-mode=light] .fdv-pn{background:rgba(255,255,255,.35)}
+.fdv-pn.on{display:flex;animation:fdvIn .2s ease}
+.fdv-pg{display:flex;flex-direction:column;gap:7px}
+.fdv-pg>b{font-size:11.5px;font-weight:900;color:var(--fg2);letter-spacing:.02em}
+.fdv-row{display:flex;flex-wrap:wrap;gap:6px}
+.fdv-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;height:32px;padding:0 11px;border-radius:10px;font-size:12px;font-weight:800;color:var(--fg);background:var(--gl);border:1.5px solid var(--glb);transition:.15s}
+.fdv-chip:hover{background:var(--glh)}
+.fdv-chip.on{border-color:var(--ac);box-shadow:0 0 0 3px rgb(var(--ac-500,99 102 241) / .25)}
+.fdv-sw{width:22px;height:16px;border-radius:5px;flex:none;border:1px solid rgba(255,255,255,.35)}
+.fdv-rng{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:800}
+.fdv-rng input{accent-color:rgb(var(--ac-500,99 102 241));width:150px}
+.fdv-tg{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;cursor:pointer}
+.fdv-tg input{accent-color:rgb(var(--ac-500,99 102 241));width:16px;height:16px}
+
+.fdv-body{flex:1;overflow:auto;padding:18px;scrollbar-width:thin;scrollbar-color:rgb(var(--ac-400,129 140 248) / .5) transparent}
+.fdv-empty{padding:60px 10px;text-align:center;color:var(--fg2);font-weight:700}
+.fdv-ft{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 18px;border-top:1px solid var(--glb);font-size:11.5px;color:var(--fg2)}
+
+/* ---- פריט (כרטיס) – משותף ---- */
+.fdv-it{position:relative;display:flex;color:var(--fg);border-radius:16px;cursor:pointer;transition:transform .18s,box-shadow .18s,background .18s,border-color .18s;outline:none;
+  --tc:#64748b;animation:fdvItIn .35s ease both;animation-delay:calc(var(--i,0) * 22ms)}
+@keyframes fdvItIn{from{opacity:0;transform:translateY(8px)}}
+.fdv-it:focus-visible{outline:2px solid #f59e0b;outline-offset:2px}
+.fdv-nm{font-weight:800;font-size:13px;line-height:1.35;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fdv-mt{font-size:11px;color:var(--fg2);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.fdv-ext{display:inline-flex;align-items:center;height:18px;padding:0 6px;border-radius:5px;background:var(--tc);color:#fff;font-size:9.5px;font-weight:900;letter-spacing:.04em;direction:ltr}
+.fdv-ac{display:flex;gap:4px;align-items:center}
+.fdv-ac button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;color:var(--fg);background:var(--gl);border:1px solid var(--glb);transition:.15s}
+.fdv-ac button:hover{background:var(--acs);border-color:var(--acs);color:#fff}
+.fdv-ac button.dg:hover{background:#dc2626;border-color:#dc2626}
+.fdv-ac button:focus-visible{outline:2px solid #f59e0b}
+
+/* תמונה מוקטנת / דף מדומה */
+.fdv-th{position:relative;flex:none;overflow:hidden;border-radius:10px;background:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.fdv-th img{width:100%;height:100%;object-fit:cover;object-position:top center;display:block;animation:fdvIn .35s ease}
+.fdv-th.img img{object-position:center}
+.fdv-pg0{position:absolute;inset:0;padding:14% 13%;display:flex;flex-direction:column;gap:6%;background:linear-gradient(180deg,#fff,#f8fafc)}
+.fdv-pg0::before{content:"";height:9%;border-radius:3px;background:var(--tc);opacity:.9;width:62%}
+.fdv-pg0 i.l{display:block;height:4%;min-height:3px;border-radius:3px;background:#e2e8f0}
+.fdv-pg0 i.l:nth-child(2n){width:86%}.fdv-pg0 i.l:nth-child(3n){width:70%}
+.fdv-big{position:absolute;left:8%;bottom:7%;font-size:clamp(14px,2.2em,46px);color:var(--tc);opacity:.95;filter:drop-shadow(0 2px 3px rgba(0,0,0,.12))}
+.fdv-th .fdv-ext{position:absolute;top:7px;right:7px;left:auto;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+.fdv-th.ld::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.65) 50%,transparent 70%);background-size:220% 100%;animation:fdvShim 1.2s linear infinite}
+@keyframes fdvShim{from{background-position:120% 0}to{background-position:-120% 0}}
+.fdv-dog{position:absolute;top:0;left:0;width:18%;aspect-ratio:1;background:linear-gradient(135deg,transparent 50%,rgba(0,0,0,.12) 50%,#e2e8f0 56%);border-bottom-right-radius:4px;z-index:1}
+
+/* ---- פריסה: רשת ---- */
+.fdv-L-grid{display:grid;gap:calc(var(--sz) * 6px + 8px);grid-template-columns:repeat(auto-fill,minmax(calc(var(--sz) * 52px + 72px),1fr))}
+.fdv-L-grid .fdv-it{flex-direction:column;padding:10px;gap:8px}
+.fdv-L-grid .fdv-th{width:100%;aspect-ratio:3/4}
+.fdv-L-grid .fdv-ac{position:absolute;top:16px;inset-inline-end:16px;opacity:0;transform:translateY(-4px);transition:.18s}
+.fdv-L-grid .fdv-it:hover .fdv-ac,.fdv-L-grid .fdv-it:focus-within .fdv-ac{opacity:1;transform:none}
+@media (hover:none){.fdv-L-grid .fdv-ac{opacity:1;transform:none}}
+.fdv-L-grid .fdv-ac button{background:rgba(15,23,42,.72);color:#fff;border-color:transparent;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+
+/* ---- פריסה: אריחים ---- */
+.fdv-L-tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(calc(var(--sz) * 50px + 230px),1fr))}
+.fdv-L-tiles .fdv-it{align-items:center;gap:12px;padding:10px}
+.fdv-L-tiles .fdv-th{width:calc(var(--sz) * 18px + 44px);aspect-ratio:3/4}
+.fdv-L-tiles .fdv-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+
+/* ---- פריסה: רשימה ---- */
+.fdv-L-list{display:flex;flex-direction:column;gap:6px}
+.fdv-L-list .fdv-it{align-items:center;gap:12px;padding:calc(var(--sz) * 2px + 4px) 12px;border-radius:12px}
+.fdv-L-list .fdv-th{width:calc(var(--sz) * 8px + 22px);aspect-ratio:3/4;border-radius:5px}
+.fdv-L-list .fdv-th .fdv-ext,.fdv-L-list .fdv-dog{display:none}
+.fdv-L-list .fdv-tx{flex:1;min-width:0;display:flex;align-items:center;gap:12px}
+.fdv-L-list .fdv-nm{flex:1;-webkit-line-clamp:1;font-size:calc(var(--sz) * .5px + 12px)}
+.fdv-L-list .fdv-big{font-size:calc(var(--sz) * 3px + 9px);inset:0;display:flex;align-items:center;justify-content:center}
+.fdv-L-list .fdv-pg0{padding:0}.fdv-L-list .fdv-pg0::before,.fdv-L-list .fdv-pg0 i{display:none}
+
+/* ---- פריסה: פרטים (טבלה) ---- */
+.fdv-tbl{width:100%;border-collapse:separate;border-spacing:0 5px;font-size:calc(var(--sz) * .5px + 12px)}
+.fdv-tbl th{font-size:11.5px;color:var(--fg2);font-weight:900;text-align:start;padding:2px 10px;white-space:nowrap;cursor:pointer;user-select:none}
+.fdv-tbl th:hover{color:var(--fg)}
+.fdv-tbl th .ar{font-size:9px;margin-inline-start:4px;color:var(--ac)}
+.fdv-tbl td{padding:calc(var(--sz) * 2px + 4px) 10px;vertical-align:middle}
+.fdv-tbl tr.fdv-it{display:table-row}
+.fdv-tbl tr.fdv-it td:first-child{border-radius:0 12px 12px 0}.fdv-tbl tr.fdv-it td:last-child{border-radius:12px 0 0 12px}
+.fdv-tbl .fdv-th{width:calc(var(--sz) * 6px + 22px);aspect-ratio:3/4;border-radius:5px}
+.fdv-tbl .fdv-th .fdv-ext,.fdv-tbl .fdv-dog,.fdv-tbl .fdv-pg0::before,.fdv-tbl .fdv-pg0 i{display:none}
+.fdv-tbl .fdv-pg0{padding:0}
+.fdv-tbl .fdv-big{inset:0;display:flex;align-items:center;justify-content:center;font-size:calc(var(--sz) * 2px + 10px)}
+.fdv-tbl .no{color:var(--fg2);font-weight:800;width:1%}
+.fdv-tbl .fdv-nm{-webkit-line-clamp:1}
+
+/* ---- פריסה: מצגת (קרוסלה) ---- */
+.fdv-car{display:flex;flex-direction:column;align-items:center;gap:14px;height:100%;min-height:0}
+.fdv-stage{flex:1;min-height:0;width:100%;display:flex;align-items:center;justify-content:center;gap:14px}
+.fdv-stage .fdv-it{flex-direction:column;align-items:center;gap:12px;padding:16px;height:100%;max-height:100%;cursor:default;animation:fdvSlide .3s ease both}
+@keyframes fdvSlide{from{opacity:0;transform:translateX(var(--dx,20px)) scale(.98)}}
+.fdv-stage .fdv-th{height:calc(100% - 70px);max-height:calc(var(--sz) * 90px + 240px);aspect-ratio:3/4;cursor:pointer;border-radius:12px;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.fdv-stage .fdv-tx{text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.fdv-stage .fdv-mt{justify-content:center}
+.fdv-nav{all:unset;cursor:pointer;flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;color:var(--fg);background:var(--gl);border:1px solid var(--glb);transition:.15s}
+.fdv-nav:hover{background:var(--acs);color:#fff;border-color:var(--acs)}
+.fdv-nav:focus-visible{outline:2px solid #f59e0b}
+.fdv-film{display:flex;gap:8px;overflow-x:auto;max-width:100%;padding:4px 4px 8px;scrollbar-width:thin}
+.fdv-film button{all:unset;cursor:pointer;flex:none;width:calc(var(--sz) * 6px + 40px);aspect-ratio:3/4;border-radius:7px;overflow:hidden;position:relative;opacity:.55;border:2px solid transparent;transition:.15s}
+.fdv-film button.on{opacity:1;border-color:var(--ac);transform:translateY(-3px)}
+.fdv-film button:hover{opacity:.9}
+.fdv-film .fdv-th{width:100%;height:100%;border-radius:5px;box-shadow:none}
+.fdv-film .fdv-ext,.fdv-film .fdv-dog,.fdv-film .fdv-pg0::before,.fdv-film .fdv-pg0 i{display:none}
+.fdv-film .fdv-pg0{padding:0}.fdv-film .fdv-big{inset:0;display:flex;align-items:center;justify-content:center;font-size:18px}
+
+/* ---- סגנונות עיצוב לכרטיסים ---- */
+#fdvOv[data-st=glass] .fdv-it{background:var(--gl);border:1px solid var(--glb);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#fdvOv[data-st=glass] .fdv-it:hover{background:var(--glh);transform:translateY(-3px);box-shadow:0 14px 30px rgba(0,0,0,.25)}
+#fdvOv[data-st=solid] .fdv-it{background:var(--surface,#fff);color:var(--text,#1f2937);border:1px solid var(--border,#e5e7eb);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#fdvOv[data-st=solid] .fdv-it .fdv-mt{color:var(--text-3,#64748b)}
+#fdvOv[data-st=solid] .fdv-it .fdv-ac button{color:var(--text,#1f2937);background:var(--surface-2,#f8fafc);border-color:var(--border,#e5e7eb)}
+#fdvOv[data-st=solid] .fdv-it:hover{transform:translateY(-3px);box-shadow:0 14px 28px rgba(0,0,0,.22);border-color:rgb(var(--ac-400,129 140 248))}
+#fdvOv[data-st=paper] .fdv-it{background:#fff;color:#1e293b;border:0;border-top:5px solid var(--tc);border-radius:6px 6px 14px 14px;box-shadow:0 1px 2px rgba(0,0,0,.08),0 8px 22px rgba(0,0,0,.22)}
+#fdvOv[data-st=paper] .fdv-it .fdv-mt{color:#64748b}
+#fdvOv[data-st=paper] .fdv-it .fdv-ac button{color:#334155;background:#f1f5f9;border-color:#e2e8f0}
+#fdvOv[data-st=paper] .fdv-it:hover{transform:translateY(-4px) rotate(-.6deg);box-shadow:0 18px 34px rgba(0,0,0,.3)}
+#fdvOv[data-st=paper] .fdv-th{box-shadow:0 0 0 1px #e2e8f0}
+#fdvOv[data-st=paper] .fdv-tbl tr.fdv-it td:first-child{border-radius:0 6px 6px 0}
+#fdvOv[data-st=neon] .fdv-it{background:rgba(2,6,16,.55);color:#f1f5f9;border:1.5px solid rgb(var(--ac-400,129 140 248) / .55);box-shadow:0 0 0 1px rgb(var(--ac-400,129 140 248) / .12) inset,0 0 18px rgb(var(--ac-500,99 102 241) / .22)}
+#fdvOv[data-st=neon] .fdv-it .fdv-mt{color:rgba(241,245,249,.65)}
+#fdvOv[data-st=neon] .fdv-it .fdv-ac button{color:#f1f5f9;background:rgba(255,255,255,.08);border-color:rgb(var(--ac-400,129 140 248) / .4)}
+#fdvOv[data-st=neon] .fdv-it:hover{border-color:rgb(var(--ac-300,165 180 252));box-shadow:0 0 0 1px rgb(var(--ac-300,165 180 252) / .4) inset,0 0 34px rgb(var(--ac-400,129 140 248) / .55);transform:translateY(-3px)}
+#fdvOv[data-st=neon] .fdv-th{box-shadow:0 0 16px rgb(var(--ac-400,129 140 248) / .4)}
+#fdvOv[data-st=minimal] .fdv-it{background:transparent;border:1px solid transparent}
+#fdvOv[data-st=minimal] .fdv-it:hover{background:var(--gl);border-color:var(--glb)}
+#fdvOv[data-st=minimal] .fdv-th{box-shadow:0 1px 4px rgba(0,0,0,.15)}
+#fdvOv[data-st=folder] .fdv-it{background:linear-gradient(170deg,rgb(var(--ac-300,165 180 252) / .35),rgb(var(--ac-600,79 70 229) / .3));border:1px solid rgb(var(--ac-400,129 140 248) / .45);border-radius:6px 16px 16px 16px;margin-top:10px}
+#fdvOv[data-st=folder] .fdv-it::before{content:"";position:absolute;top:-10px;inset-inline-start:-1px;width:42%;height:11px;border-radius:8px 8px 0 0;background:rgb(var(--ac-400,129 140 248) / .55);border:1px solid rgb(var(--ac-400,129 140 248) / .45);border-bottom:0}
+#fdvOv[data-st=folder] .fdv-it:hover{transform:translateY(-3px);box-shadow:0 14px 30px rgb(var(--ac-700,67 56 202) / .35)}
+#fdvOv[data-st=folder] .fdv-tbl tr.fdv-it{margin:0}#fdvOv[data-st=folder] .fdv-tbl tr.fdv-it::before{display:none}
+#fdvOv[data-st=folder] .fdv-L-list .fdv-it{margin-top:0}#fdvOv[data-st=folder] .fdv-L-list .fdv-it::before{display:none}
+#fdvOv .fdv-stage .fdv-it:hover{transform:none}
+
+@media (max-width:640px){
+  #fdvOv{padding:0}
+  .fdv-win{border-radius:0;height:100%}
+  .fdv-hd,.fdv-bar,.fdv-pn,.fdv-body,.fdv-ft{padding-inline:12px}
+  .fdv-q{order:-1;flex-basis:100%}
+  .fdv-nav{width:38px;height:38px}
+}
+</style>
+<script id="fdvJs">
+(function () {
+'use strict';
+const FID = /^f\d{12,}/;
+const SEL = 'a[onclick*="openFile("],[data-open],[data-fid][data-bp=fopen],[data-ctfo]';
+const SKIP = '#stgPop,#noaPanel,.pdfx,[contenteditable=true],#fdvOv,.fdv-skip,#udlg';
+const STOP = /^(TD|TH|TR|TBODY|THEAD|TABLE|BODY|HTML|FORM|DIALOG)$/;
+const PK = 'fdv_prefs_v1';
+const DEF = { layout: 'grid', size: 2, st: 'glass', bg: 'aurora', sort: 'name', dir: 1, preview: true, inline: 'folder' };
+let P = Object.assign({}, DEF);
+try { Object.assign(P, JSON.parse(localStorage.getItem(PK) || '{}')); } catch (e) { }
+const saveP = () => { try { localStorage.setItem(PK, JSON.stringify(P)); } catch (e) { } };
+const E = s => String(s == null ? '' : s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+const note = m => { try { showNotification(m); } catch (e) { } };
+
+function fidOf(el) {
+  if (el.matches('a[onclick*="openFile("]')) return (/openFile\('([^']+)'\)/.exec(el.getAttribute('onclick') || '') || [])[1] || '';
+  return el.dataset.open || el.dataset.fid || el.dataset.ctfo || '';
+}
+const fileEls = root => [...root.querySelectorAll(SEL)].filter(el => FID.test(fidOf(el)) && !el.classList.contains('fdv-btn'));
+const idsIn = root => new Set(fileEls(root).map(fidOf));
+
+/* הקבוצה = האב הקרוב ביותר שמכיל 2 קבצים שונים ומעלה (לא חוצה תא בטבלה) */
+function groupOf(el) {
+  let p = el.parentElement;
+  for (let i = 0; i < 3 && p; i++, p = p.parentElement) {
+    if (STOP.test(p.tagName) && p.tagName !== 'TD' && p.tagName !== 'TH') return null;
+    if (idsIn(p).size >= 2) return p;
+    if (p.tagName === 'TD' || p.tagName === 'TH') return null;
+  }
+  return null;
+}
+/* "צ'יפ" הקובץ: העטיפה הגבוהה ביותר בתוך הקבוצה שמכילה רק את הקובץ הזה */
+function chipOf(el, g) {
+  const id = fidOf(el); let c = el;
+  while (c.parentElement && c.parentElement !== g) { const s = idsIn(c.parentElement); if (s.size === 1 && s.has(id)) c = c.parentElement; else break; }
+  const out = [c];
+  if (c === el) { let n = el.nextElementSibling; while (n && (n.classList.contains('frn-b') || n.classList.contains('fsz'))) { out.push(n); n = n.nextElementSibling; } }
+  return out;
+}
+
+/* ---------- סריקה: כפתור תיקייה לכל קבוצה ---------- */
+function scan() {
+  T = 0;
+  const groups = new Map();
+  document.querySelectorAll(SEL).forEach(el => {
+    if (el.closest(SKIP)) return;
+    const id = fidOf(el); if (!FID.test(id)) return;
+    const g = groupOf(el); if (!g || g.closest(SKIP)) return;
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g).push(el);
+  });
+  /* קבוצות שכבר לא מכילות 2+ קבצים */
+  document.querySelectorAll('[data-fdv-g]').forEach(g => {
+    if (groups.has(g)) return;
+    g.removeAttribute('data-fdv-g');
+    g.querySelectorAll(':scope > .fdv-btn').forEach(b => b.remove());
+    g.querySelectorAll('.fdv-hid').forEach(x => x.classList.remove('fdv-hid'));
+  });
+  groups.forEach((els, g) => {
+    const ids = [...new Set(els.map(fidOf))];
+    g.setAttribute('data-fdv-g', '1');
+    let b = g.querySelector(':scope > .fdv-btn');
+    if (!b) {
+      b = document.createElement('span');
+      b.className = 'fdv-btn'; b.setAttribute('role', 'button'); b.tabIndex = 0;
+      g.insertBefore(b, g.firstChild);
+    }
+    if (b.getAttribute('data-n') !== String(ids.length)) b.setAttribute('data-n', ids.length);
+    b.title = 'פתיחת התיקייה – ' + ids.length + ' קבצים';
+    b.setAttribute('aria-label', b.title);
+    const hide = P.inline !== 'both';
+    els.forEach(el => chipOf(el, g).forEach(x => x.classList.toggle('fdv-hid', hide)));
+  });
+}
+let T = 0; const kick = () => { if (!T) T = setTimeout(scan, 150); };
+new MutationObserver(muts => { for (const m of muts) { if (m.target.closest && m.target.closest('#fdvOv')) continue; kick(); return; } }).observe(document.body, { childList: true, subtree: true });
+kick();
+
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('.fdv-btn'); if (!b) return;
+  e.preventDefault(); e.stopPropagation();
+  openFolder(b.parentElement);
+}, true);
+document.addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('fdv-btn')) { e.preventDefault(); openFolder(e.target.parentElement); }
+}, true);
+
+/* ---------- מידע על הקבצים ---------- */
+let META = null, metaT = 0;
+function metaMap() {
+  if (META && Date.now() - metaT < 3000) return META;
+  const m = {}, seen = new Set();
+  (function walk(o, d) {
+    if (!o || typeof o !== 'object' || d > 16 || seen.has(o)) return; seen.add(o);
+    if (Array.isArray(o)) { o.forEach(x => walk(x, d + 1)); return; }
+    const id = typeof o.id === 'string' && FID.test(o.id) ? o.id : (typeof o.fid === 'string' && FID.test(o.fid) ? o.fid : '');
+    if (id && typeof o.name === 'string') { const c = m[id] || (m[id] = {}); if (!c.name) c.name = o.name; if (o.size != null && c.size == null) c.size = Number(o.size); if (o.type && !c.type) c.type = o.type; const at = o.at || o.up || o.date; if (at && !c.at) c.at = at; }
+    for (const k in o) { const v = o[k]; if (v && typeof v === 'object') walk(v, d + 1); }
+  })(typeof appData !== 'undefined' ? appData : null, 0);
+  META = m; metaT = Date.now(); return m;
+}
+const TYPES = [
+  [/\.pdf$/i, 'pdf', 'PDF', '#dc2626', 'fa-file-pdf'],
+  [/\.docx?$|\.rtf$|\.odt$/i, 'word', 'WORD', '#2563eb', 'fa-file-word'],
+  [/\.xlsx?$|\.csv$|\.ods$/i, 'excel', 'EXCEL', '#16a34a', 'fa-file-excel'],
+  [/\.pptx?$/i, 'ppt', 'PPT', '#ea580c', 'fa-file-powerpoint'],
+  [/\.(jpe?g|png|gif|webp|bmp|heic|svg)$/i, 'img', 'IMG', '#9333ea', 'fa-file-image'],
+  [/\.(zip|rar|7z)$/i, 'zip', 'ZIP', '#ca8a04', 'fa-file-zipper'],
+  [/\.(txt|log)$/i, 'txt', 'TXT', '#475569', 'fa-file-lines'],
+  [/\.(dwg|dxf)$/i, 'cad', 'CAD', '#0891b2', 'fa-compass-drafting']
+];
+function typeOf(name, mime) {
+  for (const t of TYPES) if (t[0].test(name || '')) return { k: t[1], lb: t[2], c: t[3], ic: t[4] };
+  if (/^image\//.test(mime || '')) return { k: 'img', lb: 'IMG', c: '#9333ea', ic: 'fa-file-image' };
+  if (/pdf/.test(mime || '')) return { k: 'pdf', lb: 'PDF', c: '#dc2626', ic: 'fa-file-pdf' };
+  const x = (String(name || '').match(/\.([A-Za-z0-9]{1,5})$/) || [, ''])[1].toUpperCase();
+  return { k: 'other', lb: x || 'FILE', c: '#64748b', ic: 'fa-file' };
+}
+const fmtSize = b => b == null || isNaN(b) || b < 0 ? '' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB' : (b / 1048576).toFixed(1) + ' MB';
+function textOf(el) {
+  const c = el.cloneNode(true); c.querySelectorAll('.fsz,.frn-b,button').forEach(x => x.remove());
+  return (c.textContent || '').replace(/\s+/g, ' ').trim();
+}
+function collect(g) {
+  const mm = metaMap(), map = new Map();
+  fileEls(g).forEach(el => {
+    const id = fidOf(el); if (map.has(id)) return;
+    const m = mm[id] || {};
+    const name = m.name || el.getAttribute('title') || textOf(el) || 'קובץ';
+    const acts = [];
+    chipOf(el, g).forEach(ch => {
+      const cands = ch.matches('button,[data-fdel],.frn-b') ? [ch] : [...ch.querySelectorAll('button,[data-fdel],[data-bp=fdel],[role=button]')];
+      cands.forEach(x => {
+        if (x.matches(SEL) || x.closest('.fdv-btn')) return;
+        const t = (x.getAttribute('title') || x.getAttribute('aria-label') || x.textContent || '').trim();
+        const del = /×|מחיק|הסר|fa-trash|fa-xmark/.test(t + ' ' + x.innerHTML) || x.matches('[data-fdel],[data-bp=fdel]');
+        const ren = x.classList.contains('frn-b') || /שינוי שם/.test(t);
+        if (!del && !ren) return;
+        acts.push({ el: x, del, lb: ren ? 'שינוי שם' : (t && t !== '×' ? t : 'מחיקת הקובץ') });
+      });
+    });
+    map.set(id, { id, name, size: m.size, mime: m.type || '', at: m.at || '', acts, t: typeOf(name, m.type) });
+  });
+  return [...map.values()];
+}
+function titleOf(g) {
+  const tr = g.closest('tr');
+  let ctx = '';
+  if (tr) {
+    const parts = [];
+    for (const td of tr.children) {
+      if (td.contains(g)) continue;
+      const inp = td.querySelector('input:not([type=checkbox]):not([type=file]),textarea,select');
+      let v = inp ? (inp.value || '') : (td.textContent || '');
+      v = v.replace(/\s+/g, ' ').trim();
+      if (v && v.length > 1 && !/^\d+$/.test(v)) parts.push(v.length > 34 ? v.slice(0, 32) + '…' : v);
+      if (parts.length >= 2) break;
+    }
+    ctx = parts.join(' · ');
+  }
+  if (!ctx) {
+    const box = g.closest('.modal,[role=dialog],.bp-card,.lgp-card,section,.bg-white,[class*=card]');
+    const h = box && box.querySelector('h1,h2,h3,h4,.title');
+    if (h) ctx = h.textContent.replace(/\s+/g, ' ').trim().slice(0, 60);
+  }
+  return ctx;
+}
+
+/* ---------- תצוגה מקדימה (תמונות ו-PDF) ---------- */
+const TH = new Map();
+const tdb = () => new Promise((ok, no) => { const r = indexedDB.open('fdv_thumbs', 1); r.onupgradeneeded = () => r.result.createObjectStore('t'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+const tRun = async (m, k, v) => { const d = await tdb(); return new Promise((ok, no) => { const s = d.transaction('t', m === 'get' ? 'readonly' : 'readwrite').objectStore('t'); const q = m === 'get' ? s.get(k) : s.put(v, k); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); };
+async function getBlob(id) {
+  let r = null;
+  try { r = await idbRun('get', id); } catch (e) { }
+  if (!r) { try { if (isFirebaseConnected && firebaseDb) { r = (await firebaseDb.ref('files/' + id).once('value')).val(); if (r) idbRun('put', id, r).catch(() => { }); } } catch (e) { } }
+  if (!r) return null;
+  if (r.data) return await (await fetch(r.data)).blob();
+  if (r.sb) { const c = sbCfg(); if (!c) return null; const res = await fetch(`${sbBase(c)}/public/${c.bucket}/${r.sb}`); return res.ok ? await res.blob() : null; }
+  if (r.gd) {
+    try { const c = await idbRun('get', 'blob:' + id); if (c && c.blob) return c.blob; } catch (e) { }
+    if (typeof gdCfg === 'function' && gdCfg()) {
+      const j = await gdCall({ action: 'get', id: r.gd }); const ct = j.type || r.type || 'application/octet-stream';
+      const blob = await (await fetch('data:' + ct + ';base64,' + j.data)).blob();
+      idbRun('put', 'blob:' + id, { blob, type: ct }).catch(() => { });
+      return blob;
+    }
+  }
+  return null;
+}
+let pdfP = null;
+function pdfLib() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfP) pdfP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(window.pdfjsLib); } catch (e) { no(e); } }; s.onerror = no; document.head.appendChild(s); });
+  return pdfP;
+}
+const W = 520;
+async function makeThumb(f) {
+  const blob = await getBlob(f.id); if (!blob) return '';
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  if (f.t.k === 'img' || /^image\//.test(blob.type)) {
+    const url = URL.createObjectURL(blob);
+    try {
+      const im = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+      const k = Math.min(1, W / Math.max(im.naturalWidth, 1)); c.width = Math.max(1, im.naturalWidth * k); c.height = Math.max(1, im.naturalHeight * k);
+      x.drawImage(im, 0, 0, c.width, c.height);
+    } finally { URL.revokeObjectURL(url); }
+  } else if (f.t.k === 'pdf' || /pdf/.test(blob.type)) {
+    const lib = await pdfLib();
+    const doc = await lib.getDocument({ data: new Uint8Array(await blob.arrayBuffer()) }).promise;
+    const pg = await doc.getPage(1), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: W / v0.width });
+    c.width = vp.width; c.height = vp.height; x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: x, viewport: vp }).promise;
+    try { doc.destroy(); } catch (e) { }
+  } else return '';
+  return c.toDataURL('image/jpeg', .78);
+}
+const Q = []; let busy = 0;
+function wantThumb(f) {
+  if (!P.preview || !(f.t.k === 'img' || f.t.k === 'pdf')) return;
+  if (TH.has(f.id)) return;
+  if (f.size != null && f.size > 25e6) return;
+  TH.set(f.id, null); Q.push(f); pump();
+}
+function pump() {
+  while (busy < 2 && Q.length) {
+    const f = Q.shift(); busy++;
+    (async () => {
+      let u = '';
+      try { u = await tRun('get', f.id) || ''; } catch (e) { }
+      if (!u) { try { u = await makeThumb(f); if (u) tRun('put', f.id, u).catch(() => { }); } catch (e) { console.warn('fdv thumb', f.name, e); } }
+      TH.set(f.id, u || '');
+      paintThumb(f.id);
+    })().finally(() => { busy--; pump(); });
+  }
+}
+function paintThumb(id) {
+  const ov = document.getElementById('fdvOv'); if (!ov) return;
+  ov.querySelectorAll('.fdv-th[data-id="' + id + '"]').forEach(th => {
+    const u = TH.get(id); th.classList.remove('ld');
+    if (u) { th.querySelectorAll('.fdv-pg0,.fdv-dog,.fdv-big').forEach(n => n.remove()); if (!th.querySelector('img')) th.insertAdjacentHTML('afterbegin', `<img src="${u}" alt="" loading="lazy">`); }
+  });
+}
+function thumbHtml(f) {
+  const u = TH.get(f.id), want = P.preview && (f.t.k === 'img' || f.t.k === 'pdf') && u !== '';
+  const inner = u ? `<img src="${u}" alt="" loading="lazy">`
+    : `<span class="fdv-dog"></span><span class="fdv-pg0"><i class="l"></i><i class="l"></i><i class="l"></i><i class="l"></i><i class="l"></i><i class="l"></i></span><i class="fa-solid ${f.t.ic} fdv-big"></i>`;
+  return `<span class="fdv-th${f.t.k === 'img' ? ' img' : ''}${want && !u ? ' ld' : ''}" data-id="${E(f.id)}">${inner}<span class="fdv-ext">${E(f.t.lb)}</span></span>`;
+}
+
+/* ---------- חלון התיקייה ---------- */
+const LAYOUTS = [['grid', 'fa-table-cells-large', 'רשת'], ['tiles', 'fa-grip', 'אריחים'], ['list', 'fa-list', 'רשימה'], ['details', 'fa-table-list', 'פרטים'], ['car', 'fa-images', 'מצגת']];
+const STYLES = [['glass', 'זכוכית', 'linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.1))'], ['solid', 'מוצק', 'var(--surface,#fff)'], ['paper', 'דף נייר', '#fff;border-top:4px solid #dc2626'], ['folder', 'תיקייה', 'linear-gradient(170deg,rgb(var(--ac-300)),rgb(var(--ac-600)))'], ['neon', 'ניאון', '#020610;box-shadow:0 0 8px rgb(var(--ac-400))'], ['minimal', 'נקי', 'transparent']];
+const BGS = [['aurora', 'אורורה זזה'], ['mesh', 'צבעוני רך'], ['grid', 'רשת'], ['dots', 'נקודות'], ['plain', 'אחיד']];
+const SIZES = ['קטן', 'בינוני', 'גדול', 'ענק'];
+let S = null; /* מצב החלון הפתוח */
+
+function openFolder(g) {
+  if (!g || !g.isConnected) return;
+  const files = collect(g); if (!files.length) return;
+  closeFolder(true);
+  S = { g, files, q: '', idx: 0, ctx: titleOf(g) };
+  const ov = document.createElement('div'); ov.id = 'fdvOv';
+  ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'תיקיית קבצים');
+  ov.innerHTML = `<div class="fdv-sky" aria-hidden="true"><i class="b1"></i><i class="b2"></i><i class="b3"></i><i class="b4"></i></div>
+  <div class="fdv-win">
+    <div class="fdv-hd"><span class="fdv-fi" aria-hidden="true"></span>
+      <div class="fdv-ttl"><b>תיקיית קבצים${S.ctx ? ' – ' + E(S.ctx) : ''}</b><small id="fdvSum"></small></div>
+      <button type="button" class="fdv-ib" data-fx="pn" title="אפשרויות עיצוב ותצוגה"><i class="fa-solid fa-palette"></i><span>עיצוב</span></button>
+      <button type="button" class="fdv-x" data-fx="close" title="סגירה (Esc)" aria-label="סגירה"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="fdv-bar">
+      <input class="fdv-q" type="search" placeholder="חיפוש בתיקייה…" aria-label="חיפוש בתיקייה">
+      <div class="fdv-seg lbl" role="group" aria-label="סידור">${LAYOUTS.map(l => `<button type="button" data-lay="${l[0]}" title="${l[2]}"><i class="fa-solid ${l[1]}"></i><span>${l[2]}</span></button>`).join('')}</div>
+      <select class="fdv-sel" data-fx="sort" aria-label="מיון"><option value="name">מיון: שם</option><option value="type">מיון: סוג</option><option value="size">מיון: גודל</option><option value="orig">מיון: סדר מקורי</option></select>
+      <button type="button" class="fdv-ib" data-fx="dir" title="כיוון מיון"><i class="fa-solid fa-arrow-down-short-wide"></i></button>
+    </div>
+    <div class="fdv-pn" id="fdvPn">
+      <div class="fdv-pg"><b>גודל</b><label class="fdv-rng"><span>קטן</span><input type="range" min="1" max="4" step="1" data-fx="size" aria-label="גודל"><span>ענק</span><span id="fdvSzL" style="min-width:42px;color:var(--ac)"></span></label></div>
+      <div class="fdv-pg"><b>עיצוב הכרטיסים</b><div class="fdv-row">${STYLES.map(s => `<button type="button" class="fdv-chip" data-sty="${s[0]}"><span class="fdv-sw" style="background:${s[2]}"></span>${s[1]}</button>`).join('')}</div></div>
+      <div class="fdv-pg"><b>רקע (לפי ערכת הנושא)</b><div class="fdv-row">${BGS.map(b => `<button type="button" class="fdv-chip" data-bgk="${b[0]}">${b[1]}</button>`).join('')}</div></div>
+      <div class="fdv-pg"><b>תצוגה</b>
+        <label class="fdv-tg"><input type="checkbox" data-fx="preview"> תצוגה מקדימה של המסמכים (PDF ותמונות)</label>
+        <label class="fdv-tg"><input type="checkbox" data-fx="inline"> להציג גם את רשימת הקבצים ליד כפתור התיקייה</label>
+        <button type="button" class="fdv-chip" data-fx="reset" style="align-self:flex-start"><i class="fa-solid fa-rotate-left"></i> ברירת מחדל</button></div>
+    </div>
+    <div class="fdv-body" id="fdvBody"></div>
+    <div class="fdv-ft"><span>לחיצה על מסמך פותחת אותו · Esc לסגירה</span><span id="fdvFtR"></span></div>
+  </div>`;
+  document.body.appendChild(ov);
+  S.ov = ov; S.prevFocus = document.activeElement;
+  ov.addEventListener('click', onClick);
+  ov.addEventListener('input', onInput);
+  ov.addEventListener('change', onInput);
+  ov.addEventListener('dblclick', e => { const it = e.target.closest('.fdv-it[data-id]'); if (it && P.layout === 'car') openF(it.dataset.id); });
+  syncCtl(); render();
+  setTimeout(() => { try { ov.querySelector('.fdv-q').focus({ preventScroll: true }); } catch (e) { } }, 60);
+}
+function closeFolder(now) {
+  const ov = document.getElementById('fdvOv'); if (!ov) return;
+  const pf = S && S.prevFocus; S = null;
+  if (now) ov.remove(); else { ov.classList.add('out'); setTimeout(() => ov.remove(), 190); }
+  try { if (pf && pf.isConnected) pf.focus({ preventScroll: true }); } catch (e) { }
+}
+function syncCtl() {
+  const ov = S.ov;
+  ov.dataset.st = P.st; ov.dataset.bg = P.bg;
+  ov.style.setProperty('--sz', P.size);
+  ov.querySelectorAll('[data-lay]').forEach(b => { b.classList.toggle('on', b.dataset.lay === P.layout); b.setAttribute('aria-pressed', b.dataset.lay === P.layout); });
+  ov.querySelectorAll('[data-sty]').forEach(b => b.classList.toggle('on', b.dataset.sty === P.st));
+  ov.querySelectorAll('[data-bgk]').forEach(b => b.classList.toggle('on', b.dataset.bgk === P.bg));
+  ov.querySelector('[data-fx=sort]').value = P.sort;
+  ov.querySelector('[data-fx=dir] i').className = 'fa-solid ' + (P.dir > 0 ? 'fa-arrow-down-short-wide' : 'fa-arrow-up-wide-short');
+  ov.querySelector('[data-fx=size]').value = P.size;
+  ov.querySelector('#fdvSzL').textContent = SIZES[P.size - 1];
+  ov.querySelector('[data-fx=preview]').checked = !!P.preview;
+  ov.querySelector('[data-fx=inline]').checked = P.inline === 'both';
+}
+function list() {
+  const q = S.q.trim().toLowerCase();
+  let l = S.files.map((f, i) => Object.assign(f, { o: i })).filter(f => !q || f.name.toLowerCase().includes(q) || f.t.lb.toLowerCase().includes(q));
+  const k = P.sort, d = P.dir;
+  if (k !== 'orig') l.sort((a, b) => {
+    let r = 0;
+    if (k === 'size') r = (a.size || 0) - (b.size || 0);
+    else if (k === 'type') r = a.t.lb.localeCompare(b.t.lb) || a.name.localeCompare(b.name, 'he', { numeric: true });
+    else r = a.name.localeCompare(b.name, 'he', { numeric: true });
+    return r * d;
+  }); else if (d < 0) l.reverse();
+  return l;
+}
+const meta = f => `<span class="fdv-ext">${E(f.t.lb)}</span>${f.size != null ? `<span dir="ltr">${fmtSize(f.size)}</span>` : ''}`;
+const actsHtml = f => `<span class="fdv-ac"><button type="button" data-op="open" title="פתיחה"><i class="fa-solid fa-up-right-from-square"></i></button>${f.acts.map((a, i) => `<button type="button" data-op="act" data-ai="${i}" class="${a.del ? 'dg' : ''}" title="${E(a.lb)}"><i class="fa-solid ${a.del ? 'fa-trash' : 'fa-pen'}"></i></button>`).join('')}</span>`;
+function render() {
+  const ov = S.ov, body = ov.querySelector('#fdvBody'), l = list();
+  const tot = S.files.reduce((a, f) => a + (f.size || 0), 0);
+  ov.querySelector('#fdvSum').textContent = `${S.files.length} קבצים${tot ? ' · ' + fmtSize(tot) : ''}`;
+  ov.querySelector('#fdvFtR').textContent = S.q ? `מוצגים ${l.length} מתוך ${S.files.length}` : '';
+  if (!l.length) { body.innerHTML = '<div class="fdv-empty"><i class="fa-regular fa-folder-open" style="font-size:34px;display:block;margin-bottom:8px"></i>לא נמצאו קבצים</div>'; return; }
+  const it = (f, i, inner, tag) => `<${tag || 'div'} class="fdv-it" data-id="${E(f.id)}" tabindex="0" style="--tc:${f.t.c};--i:${Math.min(i, 30)}" title="${E(f.name)}">${inner}</${tag || 'div'}>`;
+  const L = P.layout;
+  if (L === 'grid') body.innerHTML = `<div class="fdv-L-grid">${l.map((f, i) => it(f, i, `${thumbHtml(f)}<span class="fdv-nm">${E(f.name)}</span><span class="fdv-mt">${f.size != null ? `<span dir="ltr">${fmtSize(f.size)}</span>` : ''}</span>${actsHtml(f)}`)).join('')}</div>`;
+  else if (L === 'tiles') body.innerHTML = `<div class="fdv-L-tiles">${l.map((f, i) => it(f, i, `${thumbHtml(f)}<span class="fdv-tx"><span class="fdv-nm">${E(f.name)}</span><span class="fdv-mt">${meta(f)}</span>${actsHtml(f)}</span>`)).join('')}</div>`;
+  else if (L === 'list') body.innerHTML = `<div class="fdv-L-list">${l.map((f, i) => it(f, i, `${thumbHtml(f)}<span class="fdv-tx"><span class="fdv-nm">${E(f.name)}</span><span class="fdv-mt">${meta(f)}</span></span>${actsHtml(f)}`)).join('')}</div>`;
+  else if (L === 'details') {
+    const ar = k => P.sort === k ? `<span class="ar">${P.dir > 0 ? '▲' : '▼'}</span>` : '';
+    body.innerHTML = `<table class="fdv-tbl"><thead><tr><th data-srt="orig">#${ar('orig')}</th><th></th><th data-srt="name">שם הקובץ${ar('name')}</th><th data-srt="type">סוג${ar('type')}</th><th data-srt="size">גודל${ar('size')}</th><th></th></tr></thead><tbody>${l.map((f, i) => it(f, i,
+      `<td class="no">${f.o + 1}</td><td>${thumbHtml(f)}</td><td><span class="fdv-nm">${E(f.name)}</span></td><td><span class="fdv-ext">${E(f.t.lb)}</span></td><td dir="ltr" style="text-align:end;white-space:nowrap">${fmtSize(f.size)}</td><td>${actsHtml(f)}</td>`, 'tr')).join('')}</tbody></table>`;
+  } else {
+    S.idx = Math.max(0, Math.min(S.idx, l.length - 1));
+    const f = l[S.idx];
+    body.innerHTML = `<div class="fdv-car"><div class="fdv-stage">
+      <button type="button" class="fdv-nav" data-op="prev" title="הקודם" aria-label="הקודם"><i class="fa-solid fa-chevron-right"></i></button>
+      ${it(f, 0, `${thumbHtml(f)}<span class="fdv-tx"><span class="fdv-nm">${E(f.name)}</span><span class="fdv-mt">${meta(f)}<span>· ${S.idx + 1} / ${l.length}</span></span>${actsHtml(f)}</span>`)}
+      <button type="button" class="fdv-nav" data-op="next" title="הבא" aria-label="הבא"><i class="fa-solid fa-chevron-left"></i></button></div>
+      <div class="fdv-film">${l.map((x, i) => `<button type="button" data-go="${i}" class="${i === S.idx ? 'on' : ''}" title="${E(x.name)}">${thumbHtml(x)}</button>`).join('')}</div></div>`;
+    const st = body.querySelector('.fdv-stage .fdv-it'); if (st) st.style.setProperty('--dx', (S.dx || 0) + 'px');
+    const on = body.querySelector('.fdv-film .on'); if (on) try { on.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { }
+  }
+  l.forEach(wantThumb);
+}
+function openF(id) { try { openFile(id); } catch (e) { note('❌ לא ניתן לפתוח את הקובץ'); } }
+function onClick(e) {
+  const t = e.target;
+  if (t === S.ov || t.classList.contains('fdv-sky')) return closeFolder();
+  const fx = t.closest('[data-fx]');
+  if (fx && fx.tagName === 'BUTTON') {
+    const k = fx.dataset.fx;
+    if (k === 'close') return closeFolder();
+    if (k === 'pn') { const pn = S.ov.querySelector('#fdvPn'); pn.classList.toggle('on'); fx.classList.toggle('on', pn.classList.contains('on')); return; }
+    if (k === 'dir') { P.dir = -P.dir; saveP(); syncCtl(); return render(); }
+    if (k === 'reset') { P = Object.assign({}, DEF); saveP(); syncCtl(); render(); return kick(); }
+  }
+  const lay = t.closest('[data-lay]'); if (lay) { P.layout = lay.dataset.lay; saveP(); syncCtl(); return render(); }
+  const sty = t.closest('[data-sty]'); if (sty) { P.st = sty.dataset.sty; saveP(); return syncCtl(); }
+  const bg = t.closest('[data-bgk]'); if (bg) { P.bg = bg.dataset.bgk; saveP(); return syncCtl(); }
+  const srt = t.closest('th[data-srt]'); if (srt) { if (P.sort === srt.dataset.srt) P.dir = -P.dir; else { P.sort = srt.dataset.srt; P.dir = 1; } saveP(); syncCtl(); return render(); }
+  const op = t.closest('[data-op]');
+  if (op) {
+    const o = op.dataset.op;
+    if (o === 'prev' || o === 'next') { const n = list().length; S.dx = o === 'next' ? -24 : 24; S.idx = (S.idx + (o === 'next' ? 1 : -1) + n) % n; return render(); }
+    const it = op.closest('[data-id]'), f = it && S.files.find(x => x.id === it.dataset.id); if (!f) return;
+    if (o === 'open') return openF(f.id);
+    if (o === 'act') { const a = f.acts[+op.dataset.ai]; if (!a || !a.el.isConnected) return note('⚠️ הפעולה כבר לא זמינה – פתחו את התיקייה מחדש'); closeFolder(true); a.el.click(); return; }
+  }
+  const go = t.closest('[data-go]'); if (go) { const ni = +go.dataset.go; S.dx = ni > S.idx ? -24 : 24; S.idx = ni; return render(); }
+  const it = t.closest('.fdv-it[data-id]');
+  if (it) { if (P.layout === 'car' && !t.closest('.fdv-th')) return; openF(it.dataset.id); }
+}
+function onInput(e) {
+  const t = e.target;
+  if (t.classList.contains('fdv-q')) { S.q = t.value; S.idx = 0; return render(); }
+  const k = t.dataset.fx;
+  if (k === 'sort') { P.sort = t.value; P.dir = 1; saveP(); syncCtl(); return render(); }
+  if (k === 'size') { P.size = +t.value; saveP(); syncCtl(); if (P.layout === 'car') render(); return; }
+  if (k === 'preview' && e.type === 'change') { P.preview = t.checked; saveP(); return render(); }
+  if (k === 'inline' && e.type === 'change') { P.inline = t.checked ? 'both' : 'folder'; saveP(); return kick(); }
+}
+document.addEventListener('keydown', e => {
+  if (!S) return;
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); return closeFolder(); }
+  if (P.layout === 'car' && !e.target.matches('input,select,textarea') && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+    e.preventDefault(); const n = list().length, fw = e.key === 'ArrowLeft'; S.dx = fw ? -24 : 24; S.idx = (S.idx + (fw ? 1 : -1) + n) % n; render(); return;
+  }
+  if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('fdv-it')) { e.preventDefault(); openF(e.target.dataset.id); }
+}, true);
+window.addEventListener('themechange', () => { if (S) syncCtl(); });
+window.fdvOpenFolder = openFolder;
+})();
+</script>
+
 </body>
 </html>
