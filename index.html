@@ -33474,28 +33474,43 @@ window.fgxScan = scan;
 <style id="sfModeCss">
 .sfw{position:relative;min-width:0;box-sizing:border-box}
 .sfw>input{box-sizing:border-box}
-.sfb{position:absolute;top:50%;transform:translateY(-50%);left:4px;display:flex;align-items:center;gap:2px;z-index:2;direction:rtl}
-.sfb button{all:unset;box-sizing:border-box;cursor:pointer;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;border-radius:6px;font-size:11px;
-  color:rgb(var(--ac-600,79 70 229));background:rgb(var(--ac-500,99 102 241) / .1);transition:background .15s}
-.sfb button:hover{background:rgb(var(--ac-500,99 102 241) / .25)}
-.sfb button:focus-visible{outline:2px solid #f59e0b}
-.sfb .sf-go{display:none;color:#fff;background:rgb(var(--ac-600,79 70 229))}
-.sfb .sf-go:hover{background:rgb(var(--ac-700,67 56 202))}
-.sfw.sf-man .sfb .sf-go{display:inline-flex}
-.sfw.sf-man .sfb .sf-mn{color:#64748b;background:rgb(100 116 139 / .14)}
-.sfw.sf-dirty .sfb .sf-go{box-shadow:0 0 0 2px rgb(245 158 11 / .7)}
-.sfb .sf-mn .sf-a{font-size:7px;font-weight:900;margin-inline-start:-2px;margin-top:8px}
-#sfMenu{position:fixed;z-index:100000;min-width:250px;background:#fff;color:#1e293b;border:1px solid #e2e8f0;border-radius:12px;box-shadow:0 14px 34px rgb(15 23 42 / .22);padding:6px;font-size:13px;direction:rtl;text-align:right;display:none}
-#sfMenu.on{display:block}
-#sfMenu .h{font-size:11px;font-weight:800;color:#64748b;padding:4px 8px 6px}
-#sfMenu button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:flex-start;gap:8px;padding:8px;border-radius:8px;line-height:1.3}
-#sfMenu button:hover,#sfMenu button:focus-visible{background:rgb(var(--ac-500,99 102 241) / .1)}
-#sfMenu button .ck{width:16px;flex:none;color:rgb(var(--ac-600,79 70 229));font-weight:900}
-#sfMenu button small{display:block;font-size:11px;color:#64748b;font-weight:500}
-#sfMenu button.sel b{color:rgb(var(--ac-700,67 56 202))}
-#sfMenu hr{border:0;border-top:1px solid #e2e8f0;margin:4px 6px}
-#sfMenu label{display:flex;align-items:center;gap:6px;padding:6px 8px;font-size:12px;color:#475569;cursor:pointer}
-.dark #sfMenu,[data-theme=dark] #sfMenu{background:#0f172a;color:#e2e8f0;border-color:#334155}
+.sfb{position:absolute;top:50%;transform:translateY(-50%);left:5px;display:flex;align-items:center;gap:1px;z-index:2;direction:rtl}
+/* כפתורים בתוך השדה – בלי מסגרת ובלי רקע, רק סמל */
+html body .sfw .sfb button{all:unset;box-sizing:border-box;cursor:pointer;width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;
+  background:transparent!important;border:0!important;box-shadow:none!important;outline:0;border-radius:6px;padding:0!important;margin:0!important;
+  color:color-mix(in srgb,var(--text,#1f2937) 55%,transparent)!important;transition:color .15s,transform .15s}
+html body .sfw .sfb button:hover{color:rgb(var(--ac-500,99 102 241))!important;transform:scale(1.15)}
+html body .sfw .sfb button:focus-visible{outline:2px solid rgb(var(--ac-500,99 102 241))!important;outline-offset:1px}
+.sfb .sf-go{display:none!important}
+.sfw.sf-man .sfb .sf-go{display:inline-flex!important}
+html body .sfw.sf-man .sfb .sf-go{color:rgb(var(--ac-500,99 102 241))!important}
+html body .sfw.sf-man .sfb .sf-mn{color:color-mix(in srgb,var(--text,#1f2937) 40%,transparent)!important}
+html body .sfw.sf-dirty .sfb .sf-go{color:#f59e0b!important;animation:sfPulse 1.4s ease-in-out infinite}
+@keyframes sfPulse{0%,100%{opacity:1}50%{opacity:.45}}
+
+/* התפריט – לפי ערכת הנושא (צבעי משטח, טקסט ומבטא של האתר, בזכוכית) */
+#sfMenu{position:fixed;z-index:100000;min-width:260px;display:none;direction:rtl;text-align:right;font-size:13px;padding:7px;border-radius:16px;isolation:isolate;
+  color:var(--text,#1f2937);
+  background:linear-gradient(140deg,color-mix(in srgb,var(--surface,#fff) 82%,transparent),color-mix(in srgb,var(--surface,#fff) 64%,transparent));
+  -webkit-backdrop-filter:blur(22px) saturate(1.6);backdrop-filter:blur(22px) saturate(1.6);
+  border:1px solid color-mix(in srgb,var(--text,#1f2937) 14%,transparent);
+  box-shadow:0 24px 50px -20px rgba(0,0,0,.55),0 0 0 1px rgb(var(--ac-500,99 102 241) / .12),inset 0 1px 0 rgba(255,255,255,.18)}
+#sfMenu.on{display:block;animation:sfIn .16s ease-out}
+@keyframes sfIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+#sfMenu .h{font-size:11px;font-weight:800;color:var(--text-3,#6b7280);padding:4px 9px 7px;letter-spacing:.2px}
+#sfMenu button{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:flex;align-items:flex-start;gap:9px;padding:9px;border-radius:11px;line-height:1.3;color:var(--text,#1f2937);
+  border:1px solid transparent;transition:background .15s,border-color .15s}
+#sfMenu button:hover,#sfMenu button:focus-visible{background:rgb(var(--ac-500,99 102 241) / .12);border-color:rgb(var(--ac-500,99 102 241) / .25)}
+#sfMenu button.sel{background:rgb(var(--ac-500,99 102 241) / .16);border-color:rgb(var(--ac-500,99 102 241) / .35)}
+#sfMenu button .ck{width:16px;flex:none;color:rgb(var(--ac-500,99 102 241));font-weight:900}
+#sfMenu button b{color:var(--text,#1f2937)}
+#sfMenu button.sel b{color:rgb(var(--ac-600,79 70 229))}
+html[data-mode=dark] #sfMenu button.sel b,.dark #sfMenu button.sel b{color:rgb(var(--ac-300,165 180 252))}
+#sfMenu button small{display:block;font-size:11px;color:var(--text-3,#6b7280);font-weight:500;margin-top:2px}
+#sfMenu hr{border:0;border-top:1px solid color-mix(in srgb,var(--text,#1f2937) 12%,transparent);margin:5px 6px}
+#sfMenu label{display:flex;align-items:center;gap:7px;padding:7px 9px;font-size:12px;color:var(--text-2,#4b5563);cursor:pointer;border-radius:9px}
+#sfMenu label:hover{background:color-mix(in srgb,var(--text,#1f2937) 6%,transparent)}
+#sfMenu label input{accent-color:rgb(var(--ac-500,99 102 241));width:15px;height:15px}
 @media print{.sfb{display:none!important}}
 </style>
 <script id="sfModeJs">
