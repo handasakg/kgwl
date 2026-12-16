@@ -33273,5 +33273,135 @@ footerFill(); setTimeout(() => { try { window.kgThemeColor(); } catch (e) { } },
 })();
 </script>
 
+
+<!-- ========== תצוגת קבצים מצורפים בכל המערכת: תיקייה נפתחת לכמה קבצים + קיצור שם ארוך ========== -->
+<style id="fileGrpCss">
+.fgx-t{display:inline-block;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:bottom;direction:rtl;unicode-bidi:plaintext}
+.fgx-b .fgx-t{max-width:190px}
+details.fgx{display:inline-block;vertical-align:middle;margin:1px 2px;max-width:100%;text-align:right}
+details.fgx>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:8px;font-size:11px;font-weight:700;white-space:nowrap;user-select:none;
+  color:rgb(var(--ac-700,67 56 202));background:rgb(var(--ac-500,99 102 241) / .12);border:1px solid rgb(var(--ac-500,99 102 241) / .35);transition:background .15s}
+details.fgx>summary::-webkit-details-marker{display:none}
+details.fgx>summary:hover{background:rgb(var(--ac-500,99 102 241) / .22)}
+details.fgx>summary:focus-visible{outline:2px solid #f59e0b;outline-offset:1px}
+details.fgx>summary small{font-size:inherit;font-weight:inherit;display:inline-flex;align-items:center;gap:5px}
+details.fgx>summary .fa-folder-open,details.fgx[open]>summary .fa-folder{display:none}
+details.fgx[open]>summary .fa-folder-open{display:inline}
+details.fgx>summary .fgx-ch{font-size:9px;transition:transform .15s}
+details.fgx[open]>summary .fgx-ch{transform:rotate(180deg)}
+details.fgx>.fgx-b{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:4px;padding:5px 6px;border-radius:8px;
+  border:1px dashed rgb(var(--ac-500,99 102 241) / .4);background:rgb(255 255 255 / .55)}
+.dark details.fgx>.fgx-b,[data-theme=dark] details.fgx>.fgx-b{background:rgb(15 23 42 / .45)}
+details.fgx>.fgx-b>*{margin:0!important}
+@media print{details.fgx>summary{display:none}details.fgx>.fgx-b{display:flex!important;border:0;padding:0}.fgx-t{max-width:none;white-space:normal}}
+</style>
+<script id="fileGrpJs">
+(function () {
+'use strict';
+/* כל רכיב שפותח קובץ שהועלה */
+const SEL = 'a[onclick*="openFile("],[data-open],a[data-fid][data-bp=fopen],a[data-ctfo],button[data-ctfo],button[onclick*="blXlOpen("]';
+const SKIP = '#stgPop,#noaPanel,#xpv,.pdfx,[contenteditable=true],select,option';
+const STOP = /^(TD|TH|TR|TBODY|THEAD|TABLE|LI|UL|OL|BODY|HTML|FORM|DIALOG)$/;
+const OPEN = new Set();
+
+function fidOf(el) {
+  const oc = el.getAttribute('onclick') || '';
+  let m = /openFile\('([^']+)'\)/.exec(oc); if (m) return m[1];
+  if (/blXlOpen\(/.test(oc)) return 'x:' + (el.dataset.x || '');
+  return el.dataset.open || el.dataset.fid || el.dataset.ctfo || '';
+}
+/* עוטף את שם הקובץ ב-span מקוצר עם השם המלא בריחוף */
+function wrapName(el) {
+  let s = el.querySelector('.fgx-t');
+  if (!s) {
+    if (el.tagName === 'BUTTON' && el.hasAttribute('data-ctfo')) return null; /* כפתור "פתיחה" */
+    const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); let n, t = null;
+    while ((n = tw.nextNode())) {
+      const p = n.parentElement;
+      if (p && p.closest('.fsz,.frn-b')) continue;
+      if (n.data.trim().length) { t = n; break; }
+    }
+    if (!t) return null;
+    const lead = t.data.match(/^\s*/)[0], body = t.data.slice(lead.length).replace(/\s+$/, '');
+    const tail = t.data.slice(lead.length + body.length);
+    s = document.createElement('span'); s.className = 'fgx-t'; s.textContent = body;
+    const frag = document.createDocumentFragment();
+    if (lead) frag.appendChild(document.createTextNode(lead));
+    frag.appendChild(s);
+    if (tail) frag.appendChild(document.createTextNode(tail));
+    t.replaceWith(frag);
+  }
+  const full = s.textContent.trim();
+  if (s.title !== full) s.title = full;
+  return s;
+}
+const ids = (root) => { const o = new Set(); root.querySelectorAll(SEL).forEach(e => { if (!e.closest('details.fgx>summary')) o.add(fidOf(e)); }); if (root.matches && root.matches(SEL)) o.add(fidOf(root)); return o; };
+const extra = (box, nameLen) => box.textContent.replace(/\s+/g, '').length - nameLen;
+
+function scan() {
+  T = 0; busy = true;
+  try {
+    const groups = new Map();
+    document.querySelectorAll(SEL).forEach(el => {
+      if (el.closest(SKIP)) return;
+      const id = fidOf(el); if (!id) return;
+      const nm = wrapName(el);
+      const nameLen = nm ? nm.textContent.replace(/\s+/g, '').length : 0;
+      /* הרכיב של הקובץ ("צ'יפ"): עולים כל עוד ההורה מכיל רק את הקובץ הזה וכמעט אין בו טקסט נוסף */
+      let x = el;
+      for (let i = 0; i < 4; i++) {
+        const p = x.parentElement;
+        if (!p || STOP.test(p.tagName) || p.classList.contains('fgx-b') || p.tagName === 'DETAILS') break;
+        const s = ids(p); if (s.size !== 1) break;
+        if (extra(p, nameLen) > 30) break;
+        x = p;
+      }
+      if (extra(x, nameLen) > 30) return; /* לא נראה כמו רכיב קובץ – לא נוגעים */
+      let box = x.parentElement; if (!box) return;
+      if (box.classList.contains('fgx-b')) box = box.parentElement.parentElement; /* כבר בתוך תיקייה */
+      if (!box) return;
+      if (!groups.has(box)) groups.set(box, new Map());
+      const g = groups.get(box); if (!g.has(id)) g.set(id, x); else if (g.get(id) !== x && !g.get(id).contains(x) && !x.contains(g.get(id))) g.set(id + '#' + g.size, x);
+    });
+    groups.forEach((items, box) => {
+      let det = [...box.children].find(c => c.tagName === 'DETAILS' && c.classList.contains('fgx'));
+      const list = [...new Set(items.values())];
+      if (list.length < 2) { /* קובץ יחיד – מבטלים תיקייה שנשארה */
+        if (det) { [...det.querySelector('.fgx-b').childNodes].forEach(n => det.before(n)); det.remove(); }
+        return;
+      }
+      if (!det) {
+        det = document.createElement('details'); det.className = 'fgx';
+        det.innerHTML = '<summary onclick="event.stopPropagation()" title="לחצו לפתיחה / סגירה של רשימת הקבצים"><small></small></summary><div class="fgx-b"></div>';
+        list[0].before(det);
+        det.addEventListener('toggle', () => { const k = det.dataset.k; if (!k) return; det.open ? OPEN.add(k) : OPEN.delete(k); });
+      }
+      const body = det.querySelector('.fgx-b');
+      list.forEach(it => {
+        if (it.parentElement === body) return;
+        const follow = []; let n = it.nextElementSibling;
+        while (n && n.classList.contains('frn-b')) { follow.push(n); n = n.nextElementSibling; }
+        body.appendChild(it); follow.forEach(f => body.appendChild(f));
+      });
+      const cnt = list.length;
+      const lab = `<i class="fa-solid fa-folder"></i><i class="fa-solid fa-folder-open"></i> ${cnt} קבצים <i class="fa-solid fa-chevron-down fgx-ch"></i>`;
+      const sm = det.querySelector('summary>small'); if (sm.innerHTML !== lab) sm.innerHTML = lab;
+      const k = [...items.keys()].sort().join('|');
+      if (det.dataset.k !== k) { det.dataset.k = k; det.open = OPEN.has(k); }
+      const names = list.map(it => { const t = it.querySelector('.fgx-t'); return t ? t.title : ''; }).filter(Boolean).join('\n');
+      const su = det.querySelector('summary'), tt = 'סה"כ ' + cnt + ' קבצים:\n' + names;
+      if (su.title !== tt) su.title = tt;
+    });
+  } catch (e) { try { console.warn('fileGrp', e); } catch (_) { } }
+  setTimeout(() => { busy = false; }, 0);
+}
+let T = 0, busy = false;
+const kick = () => { if (busy) return; if (!T) T = setTimeout(scan, 200); };
+new MutationObserver(kick).observe(document.body, { childList: true, subtree: true, characterData: true });
+kick();
+window.fgxScan = scan;
+})();
+</script>
+
 </body>
 </html>
