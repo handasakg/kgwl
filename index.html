@@ -34462,7 +34462,8 @@ const PT = 72 / 25.4;                                   /* נקודות PDF במ
 const BW = 60 * PT, LH = 8 * PT, BH = LH * LINES.length, FS = 12; /* גודל בסיס של אזור הכותרות */
 const A4 = [595.28, 841.89];
 const ACC = '.pdf,.jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff,.heic,.heif,.docx,.xlsx,.ods,.csv,.txt';
-const MAXP = 150;
+/* תמיד נלקח רק העמוד הראשון של הקובץ */
+let more = false;
 let S = null, job = 0;                                  /* S – הקובץ הפתוח, בזיכרון בלבד */
 
 /* ---------- ספריות, נטענות רק כשצריך ---------- */
@@ -34499,10 +34500,12 @@ async function addImage(doc, src, w, h) {               /* תמונה על דף 
 async function imgToPdf(doc, file, ext) {
   if (/^tiff?$/.test(ext)) {
     await need('pako'); const U = await need('UTIF'), buf = await file.arrayBuffer();
-    for (const p of U.decode(buf)) {
+    const P = U.decode(buf); let done = false;
+    for (const p of P) {
+      if (done) { more = true; break; }
       U.decodeImage(buf, p); if (!p.width || !p.height) continue;
       const c = mkCanvas(p.width, p.height), x = c.getContext('2d'), d = x.createImageData(p.width, p.height); d.data.set(U.toRGBA8(p)); x.putImageData(d, 0, 0);
-      await addImage(doc, c, p.width, p.height);
+      await addImage(doc, c, p.width, p.height); done = true;
     }
     return;
   }
@@ -34524,32 +34527,23 @@ async function sandbox(width, fn) {
     return await fn(f, d);
   } finally { f.remove(); fx.remove(); }
 }
-/* חלוקה לעמודים בלי לחתוך שורה באמצע */
-function cuts(el, pageH, padT, padB) {
+/* סוף העמוד הראשון, בלי לחתוך שורה באמצע */
+function firstCut(el, pageH, padB) {
   const d = el.ownerDocument, top = el.getBoundingClientRect().top, H = el.getBoundingClientRect().height, iv = [];
   const push = r => { if (r.height > 0 && r.height < pageH * .6) iv.push([r.top - top, r.bottom - top]); };
   el.querySelectorAll('tr,img').forEach(n => push(n.getBoundingClientRect()));
   const w = d.createTreeWalker(el, 4); let n; while ((n = w.nextNode())) if (n.nodeValue.trim()) { const r = d.createRange(); r.selectNodeContents(n); [...r.getClientRects()].forEach(push); }
   iv.sort((a, b) => b[1] - a[1]);
-  const out = []; let y = 0;
-  while (y < H - 2) {
-    const lim = y + pageH - padB - (y ? padT : 0);
-    if (H <= lim + padB + 2) { out.push([y, H]); break; }
-    let c = lim; iv.forEach(([a, b]) => { if (a < c - .5 && b > c + .5) c = a; });
-    if (c < y + pageH * .2) c = lim;
-    out.push([y, c]); y = c; if (out.length > MAXP) throw new Error(`הקובץ ארוך מדי להמרה (מעל ${MAXP} עמודים). שמרו אותו כ-PDF והעלו שוב.`);
-  }
-  return out;
+  const lim = pageH - padB; if (H <= pageH + 2) return H;
+  more = true; let c = lim; iv.forEach(([a, b]) => { if (a < c - .5 && b > c + .5) c = a; });
+  return c < pageH * .2 ? lim : c;
 }
-async function domToPdf(doc, el, pw, ph, padT, padB, id) { /* מידות בפיקסלים (96dpi) */
-  const h2c = await need('html2canvas'), R = cuts(el, ph, padT, padB), er = el.getBoundingClientRect(), win = el.ownerDocument.defaultView;
-  for (let i = 0; i < R.length; i++) {
-    chk(id); if (R.length > 1) status(`ממיר ל-PDF… עמוד ${doc.getPageCount() + 1}`);
-    const [a, b] = R[i], c = mkCanvas(pw * 2, ph * 2);
-    const s = await h2c(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true, x: 0, y: a, width: Math.ceil(er.width), height: Math.max(1, Math.ceil(b - a)), windowWidth: win.innerWidth, windowHeight: win.innerHeight });
-    c.getContext('2d').drawImage(s, (pw - er.width) * 2 * (el.dataset.rtl ? 1 : 0), i ? padT * 2 : 0);
-    const im = await doc.embedJpg(await jpeg(c)); doc.addPage([pw * .75, ph * .75]).drawImage(im, { x: 0, y: 0, width: pw * .75, height: ph * .75 });
-  }
+async function domToPdf(doc, el, pw, ph, padB, id) { /* מידות בפיקסלים (96dpi) */
+  const h2c = await need('html2canvas'); chk(id);
+  const h = firstCut(el, ph, padB), er = el.getBoundingClientRect(), win = el.ownerDocument.defaultView, c = mkCanvas(pw * 2, ph * 2);
+  const s = await h2c(el, { scale: 2, backgroundColor: '#ffffff', logging: false, useCORS: true, x: 0, y: 0, width: Math.ceil(er.width), height: Math.max(1, Math.ceil(h)), windowWidth: win.innerWidth, windowHeight: win.innerHeight });
+  c.getContext('2d').drawImage(s, el.dataset.rtl ? (pw - er.width) * 2 : 0, 0);
+  const im = await doc.embedJpg(await jpeg(c)); doc.addPage([pw * .75, ph * .75]).drawImage(im, { x: 0, y: 0, width: pw * .75, height: ph * .75 });
 }
 /* docx-preview מתעלם מכיווניות עברית: מסמנים בקובץ פסקאות וטבלאות מימין לשמאל, ומיישרים אותן אחרי ההצגה */
 const WN = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
@@ -34591,10 +34585,9 @@ async function docxToPdf(doc, file, id) {
     fixRtl(d, f.contentWindow);
     await new Promise(r => setTimeout(r, 300)); try { await d.fonts.ready; } catch (e) { }
     const L = [...d.querySelectorAll('section.docx')]; if (!L.length) throw new Error('לא נמצא תוכן במסמך');
-    for (const s of L) {
-      const cs = f.contentWindow.getComputedStyle(s), w = s.getBoundingClientRect().width, h = parseFloat(cs.minHeight) || w * 1.414;
-      await domToPdf(doc, s, w, h, parseFloat(cs.paddingTop) || 0, parseFloat(cs.paddingBottom) || 0, id);
-    }
+    if (L.length > 1) more = true;
+    const s = L[0], cs = f.contentWindow.getComputedStyle(s), w = s.getBoundingClientRect().width, h = parseFloat(cs.minHeight) || w * 1.414;
+    await domToPdf(doc, s, w, h, parseFloat(cs.paddingBottom) || 0, id);
   });
 }
 async function readText(file) { const b = await file.arrayBuffer(); try { return new TextDecoder('utf-8', { fatal: true }).decode(b); } catch (e) { return new TextDecoder('windows-1255').decode(b); } }
@@ -34603,35 +34596,38 @@ async function sheetToPdf(doc, file, ext, id) {
   const wb = ext === 'csv' ? XLSX.read(await readText(file), { type: 'string' }) : XLSX.read(await file.arrayBuffer(), { type: 'array' });
   const vis = wb.SheetNames.filter((n, i) => !(((wb.Workbook || {}).Sheets || [])[i] || {}).Hidden);
   for (const sn of vis) {
+    if (doc.getPageCount()) { more = true; break; }
     const ws = wb.Sheets[sn]; if (!ws || !ws['!ref']) continue;
     const rg = XLSX.utils.decode_range(ws['!ref']), at = (r, c) => { const x = ws[XLSX.utils.encode_cell({ r, c })]; return x ? (x.w !== undefined ? x.w : XLSX.utils.format_cell(x)) : ''; };
     let r1 = -1, c1 = -1; Object.keys(ws).forEach(k => { if (k[0] === '!' || !String(ws[k].v === undefined ? '' : ws[k].v).trim()) return; const p = XLSX.utils.decode_cell(k); r1 = Math.max(r1, p.r); c1 = Math.max(c1, p.c); });
-    if (r1 < 0) continue; if (r1 - rg.s.r > 8000) throw new Error('הגיליון ארוך מדי להמרה. שמרו אותו כ-PDF והעלו שוב.');
+    if (r1 < 0) continue; if (r1 - rg.s.r > 400) { r1 = rg.s.r + 400; more = true; }
     await sandbox(6000, async (f, d) => {
       const skip = new Set(), sp = {}; (ws['!merges'] || []).forEach(m => { for (let r = m.s.r; r <= m.e.r; r++) for (let c = m.s.c; c <= m.e.c; c++) skip.add(r + ',' + c); skip.delete(m.s.r + ',' + m.s.c); sp[m.s.r + ',' + m.s.c] = [Math.min(m.e.r, r1) - m.s.r + 1, Math.min(m.e.c, c1) - m.s.c + 1]; });
       const w = d.createElement('div'); w.dir = 'rtl'; w.style.cssText = 'display:inline-block;padding:38px'; const t = d.createElement('table'); t.className = 'sh';
       for (let r = rg.s.r; r <= r1; r++) { const tr = t.insertRow(); for (let c = rg.s.c; c <= c1; c++) { if (skip.has(r + ',' + c)) continue; const td = tr.insertCell(); td.textContent = at(r, c) || '\u00a0'; const m = sp[r + ',' + c]; if (m) { td.rowSpan = Math.max(1, m[0]); td.colSpan = Math.max(1, m[1]); } } }
       w.appendChild(t); d.body.appendChild(w);
       const W = Math.ceil(w.getBoundingClientRect().width), land = W > 1000, pw = Math.max(W, land ? 1123 : 794), ph = pw * (land ? 794 / 1123 : 1123 / 794); w.dataset.rtl = '1';
-      const p0 = doc.getPageCount(); await domToPdf(doc, w, pw, ph, 38, 38, id);
-      const k = (land ? A4[1] : A4[0]) / (pw * .75); if (k < .999) for (let i = p0; i < doc.getPageCount(); i++) doc.getPage(i).scale(k, k);
+      await domToPdf(doc, w, pw, ph, 38, id);
+      const k = (land ? A4[1] : A4[0]) / (pw * .75); if (k < .999) doc.getPage(0).scale(k, k);
     });
   }
   if (!doc.getPageCount()) throw new Error('הקובץ ריק');
 }
 async function textToPdf(doc, file, id) {
   const tx = await readText(file); if (!tx.trim()) throw new Error('הקובץ ריק');
-  await sandbox(794, async (f, d) => { const w = d.createElement('div'); w.dir = 'rtl'; w.style.cssText = 'width:794px;padding:57px'; const p = d.createElement('pre'); p.textContent = tx; w.appendChild(p); d.body.appendChild(w); await domToPdf(doc, w, 794, 1123, 57, 57, id); });
+  await sandbox(794, async (f, d) => { const w = d.createElement('div'); w.dir = 'rtl'; w.style.cssText = 'width:794px;padding:57px'; const p = d.createElement('pre'); p.textContent = tx; w.appendChild(p); d.body.appendChild(w); await domToPdf(doc, w, 794, 1123, 57, id); });
 }
-async function rasterize(pdf, id) {                     /* PDF מוגן מעריכה: העמודים מועתקים כתמונה */
-  const doc = await PDFLib.PDFDocument.create();
-  for (let i = 1; i <= pdf.numPages; i++) {
-    chk(id); status(`מכין את הקובץ… עמוד ${i} מתוך ${pdf.numPages}`);
-    const p = await pdf.getPage(i), v1 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(2.6, 3200 / Math.max(v1.width, v1.height)) }), c = mkCanvas(v.width, v.height);
+async function firstPage(bytes, pdf) {
+  const L = PDFLib.PDFDocument, out = await L.create();
+  try {
+    const src = await L.load(bytes, { updateMetadata: false }); if (pdf.numPages === 1) { src.getPage(0); return bytes; }
+    const [p] = await out.copyPages(src, [0]); out.addPage(p); return await out.save();
+  } catch (e) {                                         /* PDF מוגן מעריכה: העמוד מועתק כתמונה */
+    const doc = await L.create(), p = await pdf.getPage(1), v1 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: Math.min(2.6, 3200 / Math.max(v1.width, v1.height)) }), c = mkCanvas(v.width, v.height);
     await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
     doc.addPage([v1.width, v1.height]).drawImage(await doc.embedJpg(await jpeg(c)), { x: 0, y: 0, width: v1.width, height: v1.height });
+    return doc.save();
   }
-  return doc.save();
 }
 const openPdf = async bytes => (await need('pdfjsLib')).getDocument({ data: bytes.slice() }).promise;
 const chk = id => { if (id !== job) throw new Error('__stop'); };
@@ -34669,7 +34665,7 @@ function build() {
   document.body.insertAdjacentHTML('beforeend', `<div id="svMd" hidden data-lenis-prevent><div class="sv" role="dialog" aria-modal="true" aria-labelledby="svTtl">
     <div class="sv-h"><span class="ic"><i class="fa-solid fa-file-signature"></i></span><div><b id="svTtl">טופס קבלת שומה</b><small id="svSub"></small></div><button type="button" class="x" data-sv="x" aria-label="סגירה">✕</button></div>
     <div class="sv-b">
-      <label class="sv-drop" id="svDrop"><i class="fa-solid fa-cloud-arrow-up"></i><b>לחצו לבחירת קובץ או גררו אותו לכאן</b><span>PDF, תמונה, Word, Excel או טקסט. קובץ שאינו PDF יומר אוטומטית ל-PDF.</span><span>הקובץ לא נשמר במערכת.</span><input type="file" id="svIn" accept="${ACC}"></label>
+      <label class="sv-drop" id="svDrop"><i class="fa-solid fa-cloud-arrow-up"></i><b>לחצו לבחירת קובץ או גררו אותו לכאן</b><span>PDF, תמונה, Word, Excel או טקסט. קובץ שאינו PDF יומר אוטומטית ל-PDF.</span><span>אם יש בקובץ כמה עמודים, נלקח רק העמוד הראשון.</span><span>הקובץ לא נשמר במערכת.</span><input type="file" id="svIn" accept="${ACC}"></label>
       <div class="sv-st" id="svSt" role="status" hidden></div>
       <div class="sv-tb" id="svTb" hidden><span>אפשר לגרור את הכותרות למקום אחר בדף.</span><button type="button" class="b" data-sv="minus" title="הקטנת הכתב" aria-label="הקטנת הכתב">א−</button><button type="button" class="b" data-sv="plus" title="הגדלת הכתב" aria-label="הגדלת הכתב">א+</button><button type="button" class="b" data-sv="auto"><i class="fa-solid fa-wand-magic-sparkles"></i> מיקום אוטומטי</button></div>
       <div class="sv-pgs" id="svPgs" hidden></div>
@@ -34701,7 +34697,7 @@ async function run(b, fn) { if (!S || b.disabled) return; b.disabled = true; con
 async function onFile(file) {
   reset(); const id = job, md = $('svMd'), ext = ((/\.([a-z0-9]+)$/i.exec(file.name) || [])[1] || '').toLowerCase();
   if (!ACC.split(',').includes('.' + ext)) return status('סוג הקובץ הזה לא נתמך. אפשר להעלות PDF, תמונה, Word (docx), Excel (xlsx), CSV או TXT.', 'err');
-  md.dataset.busy = '1'; show({ svDrop: 0 }); status(ext === 'pdf' ? 'פותח את הקובץ…' : 'ממיר ל-PDF…');
+  md.dataset.busy = '1'; show({ svDrop: 0 }); more = false; status(ext === 'pdf' ? 'פותח את הקובץ…' : 'ממיר ל-PDF…');
   try {
     const L = await need('PDFLib'); chk(id); let bytes;
     if (ext === 'pdf') bytes = new Uint8Array(await file.arrayBuffer());
@@ -34711,10 +34707,10 @@ async function onFile(file) {
       if (!doc.getPageCount()) throw new Error('לא נמצא תוכן בקובץ'); bytes = await doc.save();
     }
     chk(id); let pdf = await openPdf(bytes); chk(id);
-    if (ext === 'pdf') { let ok = true; try { (await L.PDFDocument.load(bytes, { updateMetadata: false })).getPage(0); } catch (e) { ok = false; } if (!ok) { bytes = await rasterize(pdf, id); pdf = await openPdf(bytes); } }
+if (ext === 'pdf') { more = pdf.numPages > 1; const nb = await firstPage(bytes, pdf); if (nb !== bytes) { pdf.destroy(); bytes = nb; pdf = await openPdf(bytes); } }
     chk(id);
     const page = await pdf.getPage(1), v = page.getViewport({ scale: 1 }), cv = await draw(page, 1520); chk(id);
-    S = { bytes, pdf, v, cv, name: file.name.replace(/\.[^.]+$/, ''), n: pdf.numPages, conv: ext !== 'pdf', box: null, miss: false };
+    S = { bytes, pdf, v, cv, name: file.name.replace(/\.[^.]+$/, ''), more, conv: ext !== 'pdf', box: null, miss: false };
     auto(); showEdit();
   } catch (e) {
     if (id !== job) return; console.error(e); const m = e && e.name === 'PasswordException' ? 'הקובץ מוגן בסיסמה. יש להסיר את הסיסמה ולהעלות שוב.' : e && e.name === 'InvalidPDFException' ? 'קובץ ה-PDF פגום ולא ניתן לפתיחה.' : 'לא ניתן להכין את הקובץ: ' + (e && e.message || e);
@@ -34731,11 +34727,11 @@ function place() {
   const el = $('svPgs').querySelector('.sv-bx'); if (!el) return; clamp(); const b = S.box, W = S.v.width, H = S.v.height;
   el.style.left = b.x / W * 100 + '%'; el.style.top = b.y / H * 100 + '%'; el.style.width = BW * b.k / W * 100 + '%'; el.style.height = BH * b.k / H * 100 + '%';
   if (S.miss) status('לא נמצא אזור לבן מספיק גדול בצד ימין למעלה. גררו את הכותרות למקום המתאים.', 'warn');
-  else status((S.conv ? 'הקובץ הומר ל-PDF. ' : '') + 'הכותרות נוספו באזור הלבן בצד ימין למעלה.');
+  else status((S.conv ? 'הקובץ הומר ל-PDF. ' : '') + (S.more ? 'נלקח רק העמוד הראשון. ' : '') + 'הכותרות נוספו באזור הלבן בצד ימין למעלה.');
 }
 function resize(d) { const b = S.box, r = b.x + BW * b.k; b.k = Math.max(.6, Math.min(1.8, Math.round((b.k + d) * 100) / 100)); b.x = r - BW * b.k; place(); }
 function showEdit() {
-  $('svSub').textContent = '\u2068' + S.name + '\u2069 · ' + (S.n === 1 ? 'עמוד אחד' : S.n + ' עמודים');
+  $('svSub').textContent = '\u2068' + S.name + '\u2069 · ' + (S.more ? 'העמוד הראשון בלבד' : 'עמוד אחד');
   const P = $('svPgs'); P.innerHTML = '<div class="sv-pg"><div class="sv-bx" tabindex="0" role="group" aria-label="הכותרות. אפשר להזיז עם החצים"><img alt="שם מלא, פלאפון, ת.ז/ח.פ, תאריך, חתימה"></div></div>';
   const pg = P.firstChild, el = pg.firstChild; pg.insertBefore(S.cv, el); el.firstChild.src = stamp(1.4).toDataURL();
   let g = null;
