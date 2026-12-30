@@ -34434,6 +34434,14 @@ window.fdvOpenFolder = openFolder;
 #svMd .sv-st{font-size:12.5px;padding:9px 12px;border-radius:10px;background:var(--surface-2,#f8fafc);border:1px solid var(--border,#e2e8f0)}
 #svMd .sv-st.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
 #svMd .sv-st.err{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+#svMd .sv-nm{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border-radius:10px;border:1px solid var(--border,#e2e8f0);background:var(--surface-2,#f8fafc)}
+#svMd .sv-nm label{font-size:12.5px;font-weight:800}
+#svMd .sv-nm .r{display:flex;align-items:center;gap:6px;direction:rtl}
+#svMd .sv-nm .r span{font-size:12px;color:var(--text-3,#64748b)}
+#svMd .sv-nm input{flex:1;min-width:0;padding:9px 11px;border:1px solid var(--border,#cbd5e1);border-radius:9px;background:var(--surface,#fff);color:var(--text,#0f172a);font:inherit;font-size:14px;font-weight:700}
+#svMd .sv-nm input:focus{outline:2px solid #0284c7;outline-offset:0}
+#svMd .sv-nm small{font-size:11.5px;color:var(--text-3,#64748b)}
+#svMd .sv-nm small.ok{color:#16a34a}#svMd .sv-nm small.warn{color:#d97706}
 #svMd .sv-tb{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 #svMd .sv-tb span{font-size:12px;color:var(--text-3,#64748b);flex:1 1 200px}
 #svMd button.b{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 16px;border-radius:10px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;border:1px solid var(--border,#d1d5db);background:var(--surface,#fff);color:var(--text,#0f172a)}
@@ -34480,6 +34488,7 @@ const LIB = {
   JSZip: [cj('jszip/3.10.1/jszip.min.js'), jd('jszip@3.10.1/dist/jszip.min.js')],
   docx: [jd('docx-preview@0.3.3/dist/docx-preview.min.js'), 'https://unpkg.com/docx-preview@0.3.3/dist/docx-preview.min.js'],
   pako: [cj('pako/2.1.0/pako.min.js'), jd('pako@2.1.0/dist/pako.min.js')],
+  Tesseract: [jd('tesseract.js@5.1.1/dist/tesseract.min.js'), 'https://unpkg.com/tesseract.js@5.1.1/dist/tesseract.min.js'],
   UTIF: [jd('utif@3.1.0/UTIF.js'), 'https://unpkg.com/utif@3.1.0/UTIF.js'],
   heic2any: [jd('heic2any@0.0.4/dist/heic2any.min.js'), 'https://unpkg.com/heic2any@0.0.4/dist/heic2any.min.js']
 };
@@ -34660,6 +34669,158 @@ function findSpot(cv, W, H) {
   return best;
 }
 
+/* ---------- שם הקובץ מתוך המסמך: כתובת הנכס + מספר הבקשה (מתחיל תמיד ב-20) ----------
+   הקריאה נעשית בדפדפן. מסמך סרוק או תמונה נקראים בזיהוי תווים (OCR) מקומי, והקובץ לא נשלח לשום מקום. */
+const clean = s => String(s || '').normalize('NFKC').replace(/[\u0591-\u05BD\u05BF-\u05C7\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '').replace(/\u05BE|[–—]/g, '-').replace(/[״“”„]|''/g, '"').replace(/[׳‘’`´]/g, "'").replace(/\s+/g, ' ').trim();
+const flip = s => s.split('').reverse().join('').replace(/\d[\d.,\/\-]*\d/g, m => m.split('').reverse().join(''));
+const heb = R => R.reduce((n, r) => n + r.reduce((a, c) => a + (c.s.match(/[א-ת]/g) || []).length, 0), 0);
+/* פריטי טקסט עם מיקום -> שורות של תאים, מימין לשמאל */
+function toRows(items, cut) {
+  const rows = [];
+  items.filter(i => i.s.trim()).sort((a, b) => a.y - b.y).forEach(i => { const r = rows[rows.length - 1], l = r && r[r.length - 1]; if (l && Math.abs(l.y - i.y) < Math.max(2, Math.min(l.h, i.h) * .45)) r.push(i); else rows.push([i]); });
+  return rows.map(r => {
+    r.sort((a, b) => b.x1 - a.x1);
+    for (let i = 0; i < r.length; i++) { let j = i; const ltr = k => /^[\d\s\/\-.,]+$/.test(r[k].s); if (!ltr(i)) continue; while (j + 1 < r.length && ltr(j + 1) && r[j].x0 - r[j + 1].x1 < r[j].h * .2) j++; if (j > i) { const g = r.slice(i, j + 1).reverse(); r.splice(i, g.length, { s: g.map(q => q.s.trim()).join(''), x0: g[0].x0, x1: g[g.length - 1].x1, y: g[0].y, h: g[0].h }); } }
+    const out = [];
+    r.forEach(i => { const c = out[out.length - 1], gap = c ? c.x0 - i.x1 : 0; if (c && gap < i.h * cut) { c.s += (gap > i.h * .12 || /\s$/.test(c.s) || /^\s/.test(i.s) ? ' ' : '') + i.s; c.x0 = Math.min(c.x0, i.x0); } else out.push({ s: i.s, x0: i.x0, x1: i.x1, near: !!c && gap < i.h * 1.5 }); });
+    return out.map(c => ({ s: clean(c.s), x0: c.x0, x1: c.x1, near: c.near })).filter(c => c.s);
+  });
+}
+const gridRow = a => a.map((s, i) => ({ s: clean(s), x0: -i - .9, x1: -i })).filter(c => c.s);
+const PROP = '(?:הנכס|נכס|המקרקעין|מקרקעין|הבניין|הבנין|בניין|האתר|אתר|המגרש|הבנייה|הבניה|הבקשה)';
+const A_LAB = [
+  [10, new RegExp(`(?:כתובת|מען|מיקום|מקום)\\s*(?:של\\s*)?${PROP}(?![א-ת])`)], [9, /הנכס\s*(?:נמצא\s*|הנמצא\s*|שב|ב)?כתובת(?![א-ת])/],
+  [6, /(?:^|\s)(?:שם\s*)?ה?רחוב\s*(?=:|$)/], [4, /(?:^|\s)ה?כתובת\s*(?=:|$)/]
+];
+const A_BAD = /טל(?:פון|')|פקס|פלאפון|נייד|דוא"ל|מייל|@|www|מיקוד|ת\.?ד\.?\s*\d|קבלת קהל|למשלוח|שמאי|משרד/;
+const LBL = "(?:גוש(?:\\s*[/ו\\-]?\\s*חלקה)?|תת[ -]?חלקה|חלקות?|מגרש|(?:מס(?:פר)?'?\\s*)?ה?בקשה(?:\\s*(?:להיתר|מס(?:פר)?'?))*|(?:מס(?:פר)?'?\\s*)?תיק(?:\\s*בניין)?|(?:מס(?:פר)?'?\\s*)?היתר|שם(?:\\s*[א-ת\\/]+){0,2}|ה?מבקש(?:ים)?|בעל(?:י|ת)?(?:\\s*[א-ת]+)?|טלפון|טל'|פלאפון|נייד|ת\\.?ז\\.?(?:\\s*/\\s*ח\\.?פ\\.?)?|ח\\.?פ\\.?|תאריך(?:\\s*[א-ת]+){0,2}|שטח(?:\\s*[א-ת]+){0,2}|יי?עוד|תכנית|תוכנית|מהות(?:\\s*[א-ת]+){0,2}|שימוש|עורך(?:\\s*[א-ת]+)?|שמאי|מיקוד|סוג(?:\\s*[א-ת]+)?|הנדון|שכונה|יי?שוב|עיר|רחוב|כתובת(?:\\s*[א-ת]+)?|מס(?:פר)?'?\\s*(?:ה?בית)?|בית|דירה|קומה|סכום|היטל(?:\\s*[א-ת]+)?|הערות|חתימה)";
+const isLbl = s => new RegExp(`^${LBL}\\s*:?$`).test(s) || A_LAB.some(([, r]) => r.test(s) && !s.replace(r, '').replace(/[:\s]/g, ''));
+const STOP = new RegExp(`(?:^|[\\s,;|(\\-])(?:${LBL}\\s*:|(?:גוש|חלקה|מגרש|תיק|בקשה|היתר)\\s*(?:מס(?:פר)?'?\\s*)?[:/]?\\s*\\d|מס(?:פר)?'?\\s*ה?בקשה|חלקה(?![א-ת])).*$`);
+/* התאים שיכולים להכיל את הערך: המשך התא, התא הבא בשורה, ואז התא שמתחת */
+function around(R, i, k, rest) {
+  const o = [], row = R[i], c = row[k]; rest = rest.replace(/^[\s:.\-|]+/, '');
+  const run = (t, q) => { while (row[q] && row[q].near && !isLbl(row[q].s)) t += ' ' + row[q++].s; return t; };
+  if (rest) return [run(rest, k + 1)];
+  if (row[k + 1] && row[k + 1].s === 'רחוב' && row[k + 2] && row[k + 2].near) return [run('רחוב', k + 2)];
+  if (row[k + 1] && !isLbl(row[k + 1].s)) o.push(run(row[k + 1].s, k + 2));
+  for (let j = i + 1; j <= i + 2 && j < R.length; j++) { const ov = x => Math.min(x.x1, c.x1) - Math.max(x.x0, c.x0), b = R[j].filter(x => ov(x) > 0).sort((p, q) => ov(q) - ov(p))[0]; if (b) { if (!isLbl(b.s)) o.push(b.s); break; } }
+  return o;
+}
+function addrVal(s) {
+  s = s.replace(/_{2,}|\.{3,}/g, ' ').replace(/(\S)\s*,?\s*(?:בית\s*)?מס(?:פר)?'?\s*(?:ה?בית)?\s*:?\s*(?=\d)/g, '$1 ').replace(/^(?:ה?רחוב|רח')\s*:\s*/, '').replace(/,?\s*(?:ב?עיר|יי?שוב)\s*:\s*/, ', ').replace(STOP, '');
+  s = s.replace(/(^|[^א-ת])ב?(?:קרי{1,2}ת|ק[.'])[\s\-]*גת(?![א-ת])/g, '$1 ').replace(/(^|\D)\d{7}(?!\d)/g, '$1 '); /* בלי שם העיר והמיקוד */
+  s = s.replace(/[<>|]/g, ' ').replace(/\s+([,\-])(?=\s*(?:[,\-]|$))/g, ' ').replace(/\s+/g, ' ').replace(/\s+([,.])/g, '$1').replace(/,(?:\s*,)+/g, ',').replace(/^[\s,.:;\-"']+|[\s,.:;\-(]+$/g, '');
+  return (s.match(/[א-ת]/g) || []).length >= 2 && !isLbl(s) ? s.slice(0, 80).trim() : '';
+}
+function findAddr(R) {
+  let best = null; const put = (sc, v) => { if (v && (!best || sc > best.sc)) best = { sc, v }; };
+  R.forEach((row, i) => {
+    const line = row.map(c => c.s).join(' ');
+    row.forEach((c, k) => {
+      A_LAB.forEach(([w, rx]) => {
+        const m = rx.exec(c.s); if (!m || (w < 9 && A_BAD.test(line))) return;
+        let v = around(R, i, k, c.s.slice(m.index + m[0].length)).map(addrVal).find(Boolean); if (!v) return;
+        if (w >= 6 && !/\d/.test(v)) { /* מספר הבית בשדה נפרד */
+          for (let q = 0; q < row.length; q++) { const h = /(?:^|\s)(?:מס(?:פר)?'?\s*(?:ה?בית)?|בית)\s*(?=:|$|\d)/.exec(row[q].s); if (!h) continue; const n = around(R, i, q, row[q].s.slice(h.index + h[0].length)).map(x => /^\d{1,3}\s?[א-ת]?(?![א-ת\d\/])/.exec(x)).find(Boolean); if (n) { v += ' ' + n[0].trim(); break; } }
+        }
+        put(w + (/\d/.test(v) ? .5 : 0), v);
+      });
+    });
+    const f = /(?:^|[^א-ת])[בלמשה]{0,2}((?:רחוב|רח'|שדרות|שד'|סמטת|דרך|כיכר)\s+(?:[א-ת"'\-]+\s+){1,5}\d{1,3}(?:\s?[א-ת](?![א-ת]))?(?:\/\d+)?(?:,?\s*ב?קרי?ית[\s-]גת)?)/.exec(line);
+    if (f && !A_BAD.test(line)) put(3 + (/נדון|נכס/.test(line) ? .5 : 0), addrVal(f[1]));
+  });
+  return best ? best.v : '';
+}
+const N20 = /(?<![\d\/.,\-])20\d{3,12}(?:[\/\-]\d{1,8})*(?![\d]|[.,]\d)|(?<![\d\/.,\-])20\d{2}[\/\-]\d{1,8}(?:[\/\-]\d{1,6})*(?![\d]|[.,]\d)/;
+const isDate = s => /^20\d{2}[\/\-](?:0?[1-9]|1[0-2])[\/\-](?:0?[1-9]|[12]\d|3[01])$/.test(s);
+const num20 = s => { const m = N20.exec(s); return m && !isDate(m[0]) ? m[0] : ''; };
+function findReq(R) {
+  let free = '';
+  for (let i = 0; i < R.length; i++) for (let k = 0; k < R[i].length; k++) {
+    const s = R[i][k].s, m = /(?:^|[^א-ת])[הבלו]{0,2}בקש(?:ה|ת)(?![א-ת])(?:\s*(?:להיתר|היתר|בני?יה|מידע|רישוי|מס(?:פר)?'?|\/))*/.exec(s);
+    if (m) for (const x of around(R, i, R[i][k + 1] && /^מס(?:פר)?'?\s*:?$/.test(R[i][k + 1].s) ? k + 1 : k, s.slice(m.index + m[0].length))) { const n = num20(x) || (/^[\s:]*(20\d{2}) (\d{3,6})(?!\d)/.exec(x) || []).slice(1).join(''); if (n) return n; }
+  }
+  /* מספר בלי התווית "בקשה": רק מספר ארוך שנראה כמו שנה + המשך, ולא ת.ז, טלפון, סכום וכדומה */
+  R.forEach(r => r.forEach((c, k) => { if (free) return; const m = N20.exec(c.s); if (!m || isDate(m[0]) || !/^20[0-4]\d[\/\-]?\d{3,}/.test(m[0]) || m[0].replace(/\D/g, '').length === 9 || +m[0].slice(0, 4) > new Date().getFullYear() + 1) return; const b = (k ? r[k - 1].s + ' ' : '') + c.s; if (!/ת\.?ז|ח\.?פ|ע\.?מ|זהות|טל|פקס|נייד|פלאפון|חשבון|סכום|ש"ח|₪|גוש|חלקה|שובר|תכנית|תוכנית|מ"ר/.test(b)) free = m[0]; }));
+  return free;
+}
+function readKeys(R) {
+  const g = Q => ({ addr: findAddr(Q), req: findReq(Q) }), a = g(R); if (a.addr) return a;
+  const b = g(R.map(r => r.map(c => ({ ...c, s: clean(flip(c.s)) })))); /* PDF ישן שהעברית בו שמורה הפוך */
+  return { addr: b.addr, req: a.req || b.req };
+}
+async function pageRows(p) {
+  const v = p.getViewport({ scale: 1 }), t = await p.getTextContent(), U = window.pdfjsLib.Util;
+  return toRows(t.items.filter(i => i.str && i.str.trim()).map(i => { const m = U.transform(v.transform, i.transform), h = Math.hypot(m[2], m[3]) || 10; return { s: i.str, x0: m[4], x1: m[4] + i.width, y: m[5], h }; }), .6);
+}
+/* קווי טבלה מפריעים לזיהוי: מוחקים רצפים ארוכים של פיקסלים כהים */
+function noLines(c) {
+  const w = c.width, h = c.height, x = c.getContext('2d'), I = x.getImageData(0, 0, w, h), d = I.data, D = new Uint8Array(w * h), K = new Uint8Array(w * h);
+  for (let i = 0; i < D.length; i++) D[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11 < 170 ? 1 : 0;
+  const scan = (n, m, at, min) => { for (let a = 0; a < n; a++) for (let b = 0, s = -1; b <= m; b++) { if (b < m && D[at(a, b)]) { if (s < 0) s = b; } else if (s >= 0) { if (b - s > min) for (let q = s; q < b; q++) K[at(a, q)] = 1; s = -1; } } };
+  scan(h, w, (a, b) => a * w + b, w * .06); scan(w, h, (a, b) => b * w + a, w * .03);
+  for (let i = 0; i < K.length; i++) if (K[i]) for (let q = -4; q < 5; q++) for (const j of [i + q, i + q * w]) if (j >= 0 && j < K.length) d[j * 4] = d[j * 4 + 1] = d[j * 4 + 2] = 255;
+  x.putImageData(I, 0, 0); return c;
+}
+/* עברית לכתובת; אם חסר מספר בקשה, מעבר נוסף עם אנגלית, שקורא ספרות מדויק יותר */
+async function ocrKeys(page, me) {
+  const T = await need('Tesseract'), c = noLines(await draw(page, 2400)); let k = { addr: '', req: '' };
+  for (const lang of ['heb', 'heb+eng']) {
+    if (S !== me || (k.addr && k.req)) break;
+    const w = await T.createWorker(lang, 1);
+    try {
+      await w.setParameters({ tessedit_pageseg_mode: '6' });
+      const { data } = await w.recognize(c), it = (data.words || []).filter(x => x.confidence > 20 && !/^[|\[\]\\_\-]+$/.test(x.text)).map(x => ({ s: x.text.replace(/^[|\[\]]+|[|\[\]]+$/g, '').replace(/^מסי(?=$|[א-ת]{3})/, "מס'").replace(/^(שד|רח)['"](?=[א-ת]{2})/, "$1' "), x0: x.bbox.x0, x1: x.bbox.x1, y: x.baseline ? (x.baseline.y0 + x.baseline.y1) / 2 : x.bbox.y1, h: Math.min(60, Math.max(36, x.bbox.y1 - x.bbox.y0)) }));
+      const n = readKeys(toRows(it, .75)); k = { addr: k.addr || n.addr, req: k.req || n.req };
+    } finally { w.terminate(); }
+  }
+  return k;
+}
+async function docxRows(file) {
+  const z = await (await need('JSZip')).loadAsync(await file.arrayBuffer()), out = [], K = (e, n) => [...e.children].filter(c => c.localName === n);
+  const txt = p => [...p.getElementsByTagNameNS(WN, '*')].map(e => e.localName === 't' ? e.textContent : /^(tab|br)$/.test(e.localName) && e.parentNode.localName === 'r' ? '\t' : '').join('');
+  const walk = b => [...b.children].forEach(e => {
+    if (e.localName === 'p') out.push(gridRow(txt(e).split(/\t+/)));
+    else if (e.localName === 'tbl') K(e, 'tr').forEach(tr => out.push(gridRow(K(tr, 'tc').map(tc => [...tc.getElementsByTagNameNS(WN, 'p')].map(txt).join(' ')))));
+    else if (e.localName === 'sdt') K(e, 'sdtContent').forEach(walk);
+  });
+  for (const n of Object.keys(z.files).filter(n => /^word\/(document|header\d*)\.xml$/.test(n)).sort()) { const d = new DOMParser().parseFromString(await z.file(n).async('string'), 'application/xml'); walk(d.getElementsByTagNameNS(WN, 'body')[0] || d.documentElement); }
+  return out.filter(r => r.length);
+}
+async function docKeys(file, ext, me) {
+  const add = (a, b) => ({ addr: a.addr || b.addr, req: a.req || b.req }); let k = { addr: '', req: '' }, H = 0;
+  try {
+    if (ext === 'docx') { const R = await docxRows(file); H = heb(R); k = readKeys(R); }
+    else if (/^(xlsx|ods|csv)$/.test(ext)) {
+      const wb = ext === 'csv' ? XLSX.read(await readText(file), { type: 'string' }) : XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      for (const n of wb.SheetNames) { const R = XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: false, defval: '' }).map(gridRow).filter(r => r.length); H += heb(R); k = add(k, readKeys(R)); }
+    }
+    else if (ext === 'txt') { const R = (await readText(file)).split(/\r?\n/).map(l => gridRow(l.split(/\t+|\s{3,}/))).filter(r => r.length); H = heb(R); k = readKeys(R); }
+    else if (ext === 'pdf') { /* העמוד הראשון, ומה שחסר משלים מהעמודים הבאים */
+      const p = await openPdf(new Uint8Array(await file.arrayBuffer()));
+      try { for (let i = 1; i <= Math.min(p.numPages, 5) && !(k.addr && k.req); i++) { const R = await pageRows(await p.getPage(i)); if (i === 1) H = heb(R); k = add(k, readKeys(R)); } } finally { p.destroy(); }
+    }
+  } catch (e) { console.warn('name', e); }
+  if (S === me && (!k.addr || (H < 60 && !k.req))) { try { k = add(k, await ocrKeys(await me.pdf.getPage(1), me)); k.ocr = true; } catch (e) { console.warn('ocr', e); k.fail = true; } }
+  return k;
+}
+const fsafe = s => s.replace(/"/g, '\u05F4').replace(/[\\\/|]+/g, '-').replace(/[:*?<>\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.]+|[\s.]+$/g, '').slice(0, 120).trim();
+const PRE = 'טופס קבלת שומה לחתום ולהחזיר';
+const oldName = () => fsafe(PRE + ' - ' + S.name);
+function nameMsg(t, c) { const n = $('svNmS'); n.textContent = t; n.className = c || ''; }
+function startName(file, ext) {
+  const me = S, inp = $('svNm'); inp.value = ''; inp.placeholder = 'מזהה כתובת ומספר בקשה…'; nameMsg('קורא את המסמך. במסמך סרוק זה יכול לקחת כמה שניות…');
+  me.naming = docKeys(file, ext, me).then(k => {
+    if (S !== me) return; me.named = true; inp.placeholder = oldName(); if (me.typed) return;
+    inp.value = k.addr || k.req ? fsafe([PRE, k.req, k.addr].filter(Boolean).join(' - ')) : oldName();
+    if (k.addr && k.ocr) nameMsg('⚠️ השם נקרא ממסמך סרוק. כדאי לוודא שהמספרים נכונים לפני ההורדה.' + (k.req ? '' : ' לא נמצא מספר בקשה שמתחיל ב-20.'), 'warn');
+    else if (k.addr && k.req) nameMsg('✅ הכתובת ומספר הבקשה נלקחו מהמסמך. אפשר לתקן לפני ההורדה.', 'ok');
+    else if (k.addr) nameMsg('✅ הכתובת נלקחה מהמסמך. לא נמצא מספר בקשה שמתחיל ב-20.', 'ok');
+    else if (k.req) nameMsg('⚠️ נמצא רק מספר בקשה. כדאי להוסיף את כתובת הנכס.', 'warn');
+    else nameMsg(k.fail ? '⚠️ קריאת המסמך הסרוק נכשלה. אפשר להקליד כאן את השם.' : '⚠️ לא זוהתה כתובת במסמך. אפשר להקליד כאן את השם.', 'warn');
+  });
+}
+
 /* ---------- חלון ---------- */
 function build() {
   document.body.insertAdjacentHTML('beforeend', `<div id="svMd" hidden data-lenis-prevent><div class="sv" role="dialog" aria-modal="true" aria-labelledby="svTtl">
@@ -34667,6 +34828,7 @@ function build() {
     <div class="sv-b">
       <label class="sv-drop" id="svDrop"><i class="fa-solid fa-cloud-arrow-up"></i><b>לחצו לבחירת קובץ או גררו אותו לכאן</b><span>PDF, תמונה, Word, Excel או טקסט. קובץ שאינו PDF יומר אוטומטית ל-PDF.</span><span>אם יש בקובץ כמה עמודים, נלקח רק העמוד הראשון.</span><span>הקובץ לא נשמר במערכת.</span><input type="file" id="svIn" accept="${ACC}"></label>
       <div class="sv-st" id="svSt" role="status" hidden></div>
+      <div class="sv-nm" id="svNmB" hidden><label for="svNm"><i class="fa-solid fa-file-pdf"></i> שם הקובץ להורדה</label><div class="r"><input type="text" id="svNm" dir="rtl" maxlength="120" autocomplete="off" aria-describedby="svNmS"><span dir="ltr">.pdf</span></div><small id="svNmS" role="status"></small></div>
       <div class="sv-tb" id="svTb" hidden><span>אפשר לגרור את הכותרות למקום אחר בדף.</span><button type="button" class="b" data-sv="minus" title="הקטנת הכתב" aria-label="הקטנת הכתב">א−</button><button type="button" class="b" data-sv="plus" title="הגדלת הכתב" aria-label="הגדלת הכתב">א+</button><button type="button" class="b" data-sv="auto"><i class="fa-solid fa-wand-magic-sparkles"></i> מיקום אוטומטי</button></div>
       <div class="sv-pgs" id="svPgs" hidden></div>
     </div>
@@ -34681,6 +34843,7 @@ function build() {
     else if (a === 'view') run(b, showView); else if (a === 'dl') run(b, download);
   });
   $('svIn').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) onFile(f); });
+  $('svNm').addEventListener('input', () => { if (S) S.typed = true; });
   const dz = $('svDrop');
   md.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('ov'); });
   md.addEventListener('dragleave', () => dz.classList.remove('ov'));
@@ -34690,7 +34853,7 @@ function build() {
 function status(t, cls) { const s = $('svSt'); s.hidden = !t; s.className = 'sv-st' + (cls ? ' ' + cls : ''); s.textContent = t || ''; }
 const show = (o) => { for (const k in o) $(k).hidden = !o[k]; };
 const btn = a => document.querySelector(`#svMd [data-sv="${a}"]`);
-function reset() { job++; if (S && S.pdf) try { S.pdf.destroy(); } catch (e) { } S = null; delete $('svMd').dataset.busy; $('svPgs').innerHTML = ''; $('svSub').textContent = 'העלאת קובץ · המרה ל-PDF · צפייה והורדה'; status(''); show({ svDrop: 1, svTb: 0, svPgs: 0, svF: 0 }); }
+function reset() { job++; if (S && S.pdf) try { S.pdf.destroy(); } catch (e) { } S = null; delete $('svMd').dataset.busy; $('svPgs').innerHTML = ''; $('svNm').value = ''; $('svSub').textContent = 'העלאת קובץ · המרה ל-PDF · צפייה והורדה'; status(''); show({ svDrop: 1, svNmB: 0, svTb: 0, svPgs: 0, svF: 0 }); }
 function close() { reset(); $('svMd').hidden = true; }
 async function run(b, fn) { if (!S || b.disabled) return; b.disabled = true; const id = job; try { await fn(id); } catch (e) { if (e.message !== '__stop') { console.error(e); status('⚠️ הפקת הטופס נכשלה: ' + e.message, 'err'); } } finally { b.disabled = false; } }
 
@@ -34711,7 +34874,7 @@ if (ext === 'pdf') { more = pdf.numPages > 1; const nb = await firstPage(bytes, 
     chk(id);
     const page = await pdf.getPage(1), v = page.getViewport({ scale: 1 }), cv = await draw(page, 1520); chk(id);
     S = { bytes, pdf, v, cv, name: file.name.replace(/\.[^.]+$/, ''), more, conv: ext !== 'pdf', box: null, miss: false };
-    auto(); showEdit();
+    auto(); showEdit(); show({ svNmB: 1 }); startName(file, ext);
   } catch (e) {
     if (id !== job) return; console.error(e); const m = e && e.name === 'PasswordException' ? 'הקובץ מוגן בסיסמה. יש להסיר את הסיסמה ולהעלות שוב.' : e && e.name === 'InvalidPDFException' ? 'קובץ ה-PDF פגום ולא ניתן לפתיחה.' : 'לא ניתן להכין את הקובץ: ' + (e && e.message || e);
     show({ svDrop: 1 }); status('⚠️ ' + m, 'err');
@@ -34760,9 +34923,11 @@ async function showView(id) {
   } finally { pdf.destroy(); }
 }
 async function download(id) {
+  if (!S.named && !S.typed) { status('מזהה את הכתובת ומספר הבקשה, ההורדה תתחיל מיד…'); await Promise.race([S.naming, new Promise(r => setTimeout(r, 40000))]); chk(id); if (btn('back').hidden) place(); else status('כך ייראה הקובץ שיורד.'); }
+  const name = fsafe($('svNm').value.replace(/\.pdf$/i, '')) || oldName();
   const bytes = await finalPdf(); chk(id);
   const u = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' })), a = document.createElement('a');
-  a.href = u; a.download = ('טופס קבלת שומה - ' + S.name).replace(/[\\/:*?"<>|]+/g, '_').slice(0, 120) + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  a.href = u; a.download = name + '.pdf'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
 }
 window.svFormOpen = function () { if (!$('svMd')) build(); reset(); $('svMd').hidden = false; $('svMd').scrollTop = 0; setTimeout(() => $('svIn').focus(), 30); };
 })();
